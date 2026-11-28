@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gammes et barrés au manche</title>
+<meta name="description" content="Outil interactif pour apprendre le manche de la guitare : intervalles, gammes et modes, positions, barrés, triades, CAGED, analyse de grille et improvisation.">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Gammes et barrés au manche">
+<meta property="og:description" content="Gammes, positions, barrés, triades et CAGED sur un manche interactif, avec le son de chaque note.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gammes et barrés au manche</h1>
+    <p class="lede">Tonique en rouge, tierce en ambre, quinte en vert, septième en rose, blue note en bleu. Choisis une tonalité et un dessin, le manche montre où sont les notes et à quoi elles servent. Clique sur une note pour l'entendre.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-apprendre" data-tab="apprendre">Apprendre</button>
+    <button class="tab" role="tab" id="tab-gammes" data-tab="gammes">Gammes</button>
+    <button class="tab" role="tab" id="tab-barres" data-tab="barres">Barrés</button>
+    <button class="tab" role="tab" id="tab-triades" data-tab="triades">Triades</button>
+    <button class="tab" role="tab" id="tab-caged" data-tab="caged">CAGED</button>
+    <button class="tab" role="tab" id="tab-grille" data-tab="grille">Improviser sur une grille</button>
+  </nav>
+
+  <section class="panel" aria-label="Réglages">
+    <div class="ctl"><span class="lab">Tonique</span><div class="seg keys" id="keys"></div></div>
+    <div class="row" id="ctx"></div>
+    <div class="row" id="disp"></div>
+  </section>
+
+  <div class="status" id="status"></div>
+  <div class="board-wrap" id="boardWrap"><svg id="board" role="img" aria-label="Manche de guitare"></svg></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="grid2">
+    <section class="panel explain" id="explain" aria-live="polite"></section>
+    <section class="panel explain" id="side"></section>
+  </div>
+
+  <h2>Repères</h2>
+  <div class="cards">
+    <div class="card"><h3>Lire ce manche</h3><p>Il se lit comme une tablature : la corde aiguë (Mi, corde 1) en haut, la grave (Mi, corde 6) en bas. Tu peux inverser l'affichage dans les réglages. Les cases vont de 0 (corde à vide) à 24.</p></div>
+    <div class="card"><h3>Une méthode en trois temps</h3><ol><li>Penta mineure, position 1, jusqu'à la jouer sans regarder.</li><li>Les autres positions, puis les diagonales pour passer de l'une à l'autre.</li><li>Sur une grille, viser les notes de l'accord en cours, surtout sa tierce.</li></ol></div>
+    <div class="card"><h3>Trouver la tonique d'un barré</h3><p>Forme de Mi : la tonique est sur la corde 6. Forme de La : sur la corde 5. Retiens ces cases et tu places n'importe quel accord.</p>
+      <table class="ref" id="refTable"></table></div>
+    <div class="card"><h3>Pourquoi la penta marche partout</h3><p>Elle n'a aucun demi-ton : aucune note ne frotte vraiment sur les accords de la tonalité. La gamme complète ajoute deux notes plus colorées, à poser avec intention.</p></div>
+  </div>
+</div>
+
+<footer class="site-foot">
+  <p>Découpage rectangles et piles inspiré de la méthode <a href="https://fretscience.com/tools/scale-visualizer">Fret Science</a>.</p>
+</footer>
+<noscript><p class="noscript">Cet outil a besoin de JavaScript pour dessiner le manche.</p></noscript>
+<script src="js/app.js"></script>
+</body>
+</html>
