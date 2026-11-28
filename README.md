@@ -46,7 +46,15 @@ node outils/og_image.js
 
 ## Changer de domaine
 
-L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique, og:url, og:image). La modifier, relancer l'export, pousser.
+L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique, og:url, og:image).
+
+Pour brancher un domaine perso (par exemple `gammes-manche.fr`) :
+
+1. Acheter le domaine chez un registrar (ou directement depuis Vercel, qui gère alors le DNS).
+2. Vercel, projet, Settings, Domains : ajouter `gammes-manche.fr` et `www.gammes-manche.fr`, avec redirection de `www` vers le domaine nu.
+3. Chez le registrar, créer les enregistrements DNS que Vercel affiche (en général un `A` sur `@` et un `CNAME` sur `www`). Attendre que Vercel passe le domaine en « Valid Configuration » ; le certificat HTTPS est automatique.
+4. Remplacer `URL_SITE` par `https://gammes-manche.fr`, relancer l'export, pousser.
+5. Vérifier l'aperçu de partage (og:image) avec l'outil de débogage d'un réseau social, l'ancienne adresse `vercel.app` continuant de fonctionner.
 
 ## Déployer
 

@@ -1,7 +1,7 @@
 /* Plan : un outil, pas une page à lire. Contrôles en haut, manche en grand, explications contextuelles dessous. */
 :root{
   --bg:#f2f3f6; --surface:#ffffff; --ink:#151924; --muted:#5a6173; --line:#dcdfe7; --accent:#3a3ed6; --accent-ink:#ffffff;
-  --r1:#e0393e; --r3:#eea21b; --r5:#14a38b; --rx:#efe8d8;
+  --r1:#e0393e; --r3:#eea21b; --r5:#14a38b; --r7:#d0679e; --rx:#efe8d8;
   --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --font-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -69,6 +69,7 @@ input[type=number]{width:64px; font:500 13.5px var(--font-mono); padding:5px 6px
 .sel{font:500 14px var(--font-body); padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); max-width:100%}
 .legend i.bar{width:22px; height:5px; border-radius:3px}
 .legend i.dash{background:repeating-linear-gradient(90deg,#ff5a46 0 6px,transparent 6px 10px)}
+.note.d7{border-color:var(--r7)} .note.d7 span{color:#b8478a}
 .note.dblue{border-color:#3d7bf2} .note.dblue span{color:#3d7bf2}
 .card a, .hint a{color:var(--accent)}
 .note.on{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--bg))}
