@@ -11,8 +11,12 @@ index.html          page
 css/style.css       styles
 js/app.js           logique, dessin du manche, son
 fonts.css, fonts/   polices Bricolage Grotesque, IBM Plex Sans et Mono (licence SIL OFL)
-favicon.svg
+favicon.svg, favicon.ico, apple-touch-icon.png
+og.jpg              image d'aperçu de partage (1200 x 630)
+vercel.json         en-têtes de sécurité (CSP), cache
+.vercelignore       fichiers du dépôt non publiés (outils, README)
 outils/export_artefact.py   régénère le site depuis le HTML de l'artefact Claude
+outils/og_image.js          régénère og.jpg depuis le site
 ```
 
 ## Tester en local
@@ -30,6 +34,19 @@ L'outil est d'abord travaillé comme artefact Claude (un seul fichier HTML). Pou
 ```
 python3 outils/export_artefact.py ~/Téléchargements/index.html
 ```
+
+## Image d'aperçu de partage
+
+`og.jpg` est un rendu du vrai manche (Apprendre, chapitre 6, blues mineur de La). Pour la refaire après un changement visuel, avec Node et Playwright installés :
+
+```
+python3 -m http.server 8000
+node outils/og_image.js
+```
+
+## Changer de domaine
+
+L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique, og:url, og:image). La modifier, relancer l'export, pousser.
 
 ## Déployer
 

@@ -657,7 +657,7 @@ function renderLegend(){
   if(S.tab==='grille') h+=`<span><i style="background:none;border:2.5px solid var(--r1)"></i>note d'accord hors position</span>`;
   if(S.tab==='grille'&&gridInfo.ch&&gridInfo.ch.q==='dim') h+=`<span><i style="background:#8b7bd8"></i>♭5</span>`;
   if(S.tab==='triades'&&(S.triQ==='dim'||S.triQ==='aug')) h+=`<span><i style="background:#8b7bd8"></i>${S.triQ==='dim'?'♭5':'♯5'}</span>`;
-  if(S.tab==='apprendre') h+=`<span><i style="background:#d0679e"></i>7 ou ♭7</span>`+(['cou','ana','ent','ten','enc'].includes(S.ch)?`<span><i style="background:none;border:2.5px solid var(--r1)"></i>${S.ch==='ten'?'accord de résolution (I)':S.ch==='enc'?'accord précédent':'même note ailleurs'}</span>`:'')+(['cou','ana','ent'].includes(S.ch)?`<span><i style="background:none;border:2.4px solid var(--muted)"></i>barré</span>`:'')+(S.ch==='int'||S.ch==='oct'?`<span>Clique sur une case pour changer de note</span>`:'');
+  if(S.tab==='apprendre') h+=`<span><i style="background:#d0679e"></i>7 ou ♭7</span>`+(S.ch==='ore'&&SCALES[S.earScale].blue?`<span><i style="background:#3d7bf2"></i>blue note</span>`:'')+(['cou','ana','ent','ten','enc'].includes(S.ch)?`<span><i style="background:none;border:2.5px solid var(--r1)"></i>${S.ch==='ten'?'accord de résolution (I)':S.ch==='enc'?'accord précédent':'même note ailleurs'}</span>`:'')+(['cou','ana','ent'].includes(S.ch)?`<span><i style="background:none;border:2.4px solid var(--muted)"></i>barré</span>`:'')+(S.ch==='int'||S.ch==='oct'?`<span>Clique sur une case pour changer de note</span>`:'');
   if(S.tab==='caged'&&S.cgShape!=='all'&&S.cgScale!=='none') h+=`<span><i style="background:none;border:2.4px solid var(--muted)"></i>note de l'accord</span>`;
   if(S.tab==='triades') h+=`<span>Fond., 1er R, 2e R : renversement de chaque forme</span>`;
   L.innerHTML=h;
@@ -904,8 +904,9 @@ function buildLearn(){
   }
   else if(S.ch==='ore'){
     const sc=SCALES[S.earScale]; const box=boxNotes(key.t,S.earScale,S.box);
-    allPositions(pcsOf(key.t,sc.iv)).forEach(p=>{ const lab=sc.lab[sc.iv.indexOf(mod(OPEN[p.s]+p.f-key.t,12))]; dots.push({...p,kind:'faint',role:lrole(lab)}); });
-    box.forEach(n=>{ const i=mod(OPEN[n.s]+n.f-key.t,12); const lab=sc.lab[sc.iv.indexOf(i)]; const hit=S.earPick!=null&&i===S.earPick; const T=labelFor(OPEN[n.s]+n.f,lab); dots.push({s:n.s,f:n.f,kind:'strong',role:(S.earPick==null||hit)?lrole(lab):'rx',text:(S.earPick==null||hit)?T.text:'',mono:true,outline:hit}); });
+    const eRole=lab=>(sc.blue&&sc.blue.includes(lab))?'blue':lrole(lab);
+    allPositions(pcsOf(key.t,sc.iv)).forEach(p=>{ const lab=sc.lab[sc.iv.indexOf(mod(OPEN[p.s]+p.f-key.t,12))]; dots.push({...p,kind:'faint',role:eRole(lab)}); });
+    box.forEach(n=>{ const i=mod(OPEN[n.s]+n.f-key.t,12); const lab=sc.lab[sc.iv.indexOf(i)]; const hit=S.earPick!=null&&i===S.earPick; const T=labelFor(OPEN[n.s]+n.f,lab); dots.push({s:n.s,f:n.f,kind:'strong',role:(S.earPick==null||hit)?eRole(lab):'rx',text:(S.earPick==null||hit)?T.text:'',mono:true,outline:hit}); });
   }
   else if(S.ch==='ana'||S.ch==='ent'){
     const A=analysis(); if(A.chords.length){ const i=Math.min(S.aSel,A.chords.length-1); const c=A.chords[i]; const L=layered(A.key,c); dots=L.dots; bars=L.bars; muted=L.muted; learnInfo={c,L}; }

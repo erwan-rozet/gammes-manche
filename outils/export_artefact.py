@@ -6,6 +6,9 @@ Usage : python3 outils/export_artefact.py chemin/vers/artefact.html
 """
 import pathlib, re, sys
 
+# Adresse publique du site, sans barre finale. À changer le jour où un domaine perso est branché.
+URL_SITE = "https://gammes-manche.vercel.app"
+
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 
@@ -13,7 +16,7 @@ css = re.search(r"<style>\n?(.*?)</style>", src, re.S).group(1)
 js = re.search(r"<script>\n?(.*?)</script>", src, re.S).group(1)
 body = re.search(r"<body>\n?(.*?)<script>", src, re.S).group(1).rstrip()
 
-TETE = """<!DOCTYPE html>
+TETE = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -26,7 +29,16 @@ TETE = """<!DOCTYPE html>
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Gammes et barrés au manche">
 <meta property="og:description" content="Gammes, positions, barrés, triades et CAGED sur un manche interactif, avec le son de chaque note.">
+<meta property="og:url" content="{URL_SITE}/">
+<meta property="og:image" content="{URL_SITE}/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Manche de guitare : blues mineur de La en position 1, tonique en rouge, tierce en ambre, quinte en vert, septième en rose, blue note en bleu.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{URL_SITE}/">
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="css/style.css">
