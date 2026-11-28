@@ -16,7 +16,7 @@ favicon.svg, favicon.ico, apple-touch-icon.png
 og.jpg              image d'aperçu de partage (1200 x 630)
 vercel.json         en-têtes de sécurité (CSP), cache
 .vercelignore       fichiers du dépôt non publiés (outils, README)
-outils/export_artefact.py   régénère le site (index et mentions légales) depuis le HTML de l'artefact Claude
+outils/export_artefact.py   régénère le site (index et mentions légales) depuis le fichier source HTML
 outils/og_image.js          régénère og.jpg depuis le site
 ```
 
@@ -28,9 +28,9 @@ python3 -m http.server 8000
 
 puis ouvrir http://localhost:8000.
 
-## Mettre à jour depuis l'artefact
+## Mettre à jour depuis le fichier source
 
-L'outil est d'abord travaillé comme artefact Claude (un seul fichier HTML). Pour reporter une nouvelle version :
+L'outil est d'abord travaillé dans un seul fichier HTML (le fichier source). Pour reporter une nouvelle version :
 
 ```
 python3 outils/export_artefact.py ~/Téléchargements/index.html

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Découpe le HTML de l'artefact Claude (un seul fichier) en site statique.
+"""Découpe le fichier source HTML (un seul fichier) en site statique.
 
-Usage : python3 outils/export_artefact.py chemin/vers/artefact.html
+Usage : python3 outils/export_artefact.py chemin/vers/source.html
 Écrit index.html, mentions-legales.html, css/style.css et js/app.js à la racine du dépôt.
 """
 import pathlib, re, sys
