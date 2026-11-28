@@ -8,6 +8,7 @@ Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, poli
 
 ```
 index.html          page
+mentions-legales.html   mentions légales (générée par l'export)
 css/style.css       styles
 js/app.js           logique, dessin du manche, son
 fonts.css, fonts/   polices Bricolage Grotesque, IBM Plex Sans et Mono (licence SIL OFL)
@@ -15,7 +16,7 @@ favicon.svg, favicon.ico, apple-touch-icon.png
 og.jpg              image d'aperçu de partage (1200 x 630)
 vercel.json         en-têtes de sécurité (CSP), cache
 .vercelignore       fichiers du dépôt non publiés (outils, README)
-outils/export_artefact.py   régénère le site depuis le HTML de l'artefact Claude
+outils/export_artefact.py   régénère le site (index et mentions légales) depuis le HTML de l'artefact Claude
 outils/og_image.js          régénère og.jpg depuis le site
 ```
 
@@ -46,7 +47,7 @@ node outils/og_image.js
 
 ## Changer de domaine
 
-L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique, og:url, og:image).
+L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique de l'accueil et des mentions légales, og:url, og:image).
 
 Pour brancher un domaine perso (par exemple `gammes-manche.fr`) :
 
@@ -62,10 +63,11 @@ Vercel : importer le dépôt GitHub, préréglage « Other », aucune commande d
 
 GitHub Pages : Settings, Pages, source « Deploy from a branch », branche `main`, dossier `/ (root)`.
 
-## Avant l'ouverture au public
+## Mentions légales
 
-- Mentions légales : obligatoires en France pour un site public (éditeur, hébergeur). Un particulier peut ne publier que les coordonnées de l'hébergeur s'il a communiqué son identité à celui-ci.
-- Aucun cookie ni mesure d'audience pour l'instant : pas de bandeau de consentement nécessaire.
+`mentions-legales.html`, liée dans le pied de page, est générée par `outils/export_artefact.py` (constante `MENTIONS`) : la modifier là, pas dans le fichier généré. Elle donne l'éditeur (nom et e-mail de contact), l'hébergeur (Vercel Inc.) et indique qu'il n'y a aucun cookie ni mesure d'audience.
+
+Si un jour une mesure d'audience ou un service tiers est ajouté, mettre à jour la section « Données personnelles et cookies » et vérifier le besoin d'un bandeau de consentement.
 
 ## Crédits
 

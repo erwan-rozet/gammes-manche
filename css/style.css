@@ -108,6 +108,17 @@ table.ref th{color:var(--muted); font-weight:600}
 .harmo span{font:600 13px var(--font-mono); border:1px solid var(--line); border-radius:6px; padding:3px 7px}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 
-.site-foot{max-width:1180px; margin:0 auto; padding:0 20px 40px; color:var(--muted); font-size:13px}
+.site-foot{max-width:1180px; margin:0 auto; padding:0 20px 40px; color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:4px 24px; justify-content:space-between}
+.site-foot p{margin:0}
 .site-foot a{color:inherit}
+.legal{max-width:760px}
+.back{color:var(--accent); font-weight:600; font-size:14px; text-decoration:none; align-self:flex-start}
+.back:hover{text-decoration:underline}
+.legal .panel{gap:8px}
+.legal .panel p{margin:0; color:var(--muted)}
+.legal .panel a{color:var(--accent)}
+.legal dl{margin:0; display:grid; grid-template-columns:max-content 1fr; gap:4px 16px}
+.legal dt{font-weight:600}
+.legal dd{margin:0; color:var(--muted)}
+@media (max-width:520px){ .legal dl{grid-template-columns:1fr; gap:0} .legal dd{margin-bottom:6px} }
 .noscript{max-width:1180px; margin:0 auto 40px; padding:0 20px; font-weight:600}
