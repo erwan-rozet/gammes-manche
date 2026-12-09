@@ -48,7 +48,6 @@ TETE = f"""<!DOCTYPE html>
 
 PIED = """
 <footer class="site-foot">
-  <p>Découpage rectangles et piles inspiré de la méthode <a href="https://fretscience.com/tools/scale-visualizer">Fret Science</a>.</p>
   <p><a href="mentions-legales.html">Mentions légales</a></p>
 </footer>
 <noscript><p class="noscript">Cet outil a besoin de JavaScript pour dessiner le manche.</p></noscript>
@@ -107,7 +106,7 @@ MENTIONS = f"""<!DOCTYPE html>
 
   <section class="panel">
     <h2>Propriété intellectuelle</h2>
-    <p>Textes, schémas et code du site : © Erwan Rozet. Polices Bricolage Grotesque, IBM Plex Sans et IBM Plex Mono sous licence SIL Open Font License. Découpage rectangles et piles inspiré de la méthode <a href="https://fretscience.com/tools/scale-visualizer">Fret Science</a>.</p>
+    <p>Textes, schémas et code du site : © Erwan Rozet. Polices Bricolage Grotesque, IBM Plex Sans et IBM Plex Mono sous licence SIL Open Font License.</p>
   </section>
 </div>
 </body>

@@ -68,7 +68,3 @@ GitHub Pages : Settings, Pages, source « Deploy from a branch », branche `main
 `mentions-legales.html`, liée dans le pied de page, est générée par `outils/export_artefact.py` (constante `MENTIONS`) : la modifier là, pas dans le fichier généré. Elle donne l'éditeur (nom et e-mail de contact), l'hébergeur (Vercel Inc.) et indique qu'il n'y a aucun cookie ni mesure d'audience.
 
 Si un jour une mesure d'audience ou un service tiers est ajouté, mettre à jour la section « Données personnelles et cookies » et vérifier le besoin d'un bandeau de consentement.
-
-## Crédits
-
-Découpage rectangles et piles inspiré de la méthode [Fret Science](https://fretscience.com/tools/scale-visualizer).
