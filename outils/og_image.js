@@ -25,7 +25,7 @@ await p.evaluate(()=>{
   document.body.innerHTML='';
   const w=document.createElement('div');w.id='og';
   const chip=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`;
-  w.innerHTML=`<div class="og-top"><div class="og-title">Gammes et barrés au manche</div><div class="og-sub">Gammes, barrés, triades et CAGED sur un manche interactif et sonore</div></div>`;
+  w.innerHTML=`<div class="og-top"><div class="og-title">Comprendre le manche de la guitare</div><div class="og-sub">Gammes, barrés, triades, sixtes et CAGED sur un manche interactif et sonore</div></div>`;
   const row=document.createElement('div');row.className='og-row';row.appendChild(wrap);w.appendChild(row);
   const lg=document.createElement('div');lg.className='og-leg';
   lg.innerHTML=chip('#e0393e','tonique')+chip('#eea21b','tierce')+chip('#14a38b','quinte')+chip('#d0679e','septième')+chip('#3d7bf2','blue note');

@@ -3,33 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gammes et barrés au manche</title>
-<meta name="description" content="Outil interactif pour apprendre le manche de la guitare : intervalles, gammes et modes, positions, barrés, triades, CAGED, analyse de grille et improvisation.">
+<title>Comprendre le manche de la guitare</title>
+<meta name="description" content="Outil interactif pour comprendre le manche de la guitare : intervalles, gammes et modes, barrés, triades et sixtes, CAGED, analyse de grille et improvisation.">
 <meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Gammes et barrés au manche">
-<meta property="og:description" content="Gammes, positions, barrés, triades et CAGED sur un manche interactif, avec le son de chaque note.">
-<meta property="og:url" content="https://gammes-manche.vercel.app/">
-<meta property="og:image" content="https://gammes-manche.vercel.app/og.jpg">
+<meta property="og:title" content="Comprendre le manche de la guitare">
+<meta property="og:description" content="Gammes, barrés, triades, sixtes et CAGED sur un manche interactif, avec le son de chaque note.">
+<meta property="og:url" content="https://mancheguitare.vercel.app/">
+<meta property="og:image" content="https://mancheguitare.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Manche de guitare : blues mineur de La en position 1, tonique en rouge, tierce en ambre, quinte en vert, septième en rose, blue note en bleu.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://gammes-manche.vercel.app/">
+<link rel="canonical" href="https://mancheguitare.vercel.app/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
+<script src="js/theme.js?v=2"></script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Gammes et barrés au manche</h1>
-    <p class="lede">Tonique en rouge, tierce en ambre, quinte en vert, septième en rose, blue note en bleu. Choisis une tonalité et un dessin, le manche montre où sont les notes et à quoi elles servent. Clique sur une note pour l'entendre.</p>
+    <div class="head-top"><h1>Comprendre le manche de la guitare</h1><button type="button" class="btn theme-btn" id="themeBtn">☾ Sombre</button></div>
+    <p class="lede">Gammes, accords, triades, CAGED, impro : tout se lit sur le même manche. Choisis une tonalité, chaque note prend la couleur de son rôle (tonique en rouge, tierce en ambre, quinte en vert, septième en rose) et sonne quand tu cliques dessus.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Sections">

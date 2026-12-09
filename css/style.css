@@ -22,6 +22,8 @@ html,body{margin:0}
 body{background:var(--bg); color:var(--ink); font:15px/1.55 var(--font-body);}
 .wrap{max-width:1180px; margin:0 auto; padding:28px 20px 60px; display:flex; flex-direction:column; gap:18px;}
 header{display:flex; flex-direction:column; gap:6px}
+.head-top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+.theme-btn{flex:none; white-space:nowrap}
 h1{font-family:var(--font-display); font-weight:700; font-size:clamp(26px,4vw,38px); line-height:1.1; margin:0; letter-spacing:-.01em; text-wrap:balance}
 .lede{color:var(--muted); margin:0; max-width:68ch}
 h2{font-family:var(--font-display); font-weight:600; font-size:21px; margin:0; text-wrap:balance}

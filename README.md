@@ -1,4 +1,4 @@
-# Gammes et barrés au manche
+# Comprendre le manche de la guitare
 
 Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, CAGED, analyse de grille et improvisation avec métronome.
 
@@ -8,15 +8,15 @@ Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, poli
 
 ```
 index.html          page
-mentions-legales.html   mentions légales (générée par l'export)
+mentions-legales.html   mentions légales
 css/style.css       styles
 js/app.js           logique, dessin du manche, son
+js/theme.js         bouton thème clair / sombre (choix mémorisé dans le navigateur)
 fonts.css, fonts/   polices Bricolage Grotesque, IBM Plex Sans et Mono (licence SIL OFL)
 favicon.svg, favicon.ico, apple-touch-icon.png
 og.jpg              image d'aperçu de partage (1200 x 630)
 vercel.json         en-têtes de sécurité (CSP), cache
 .vercelignore       fichiers du dépôt non publiés (outils, README)
-outils/export_artefact.py   régénère le site (index et mentions légales) depuis le fichier source HTML
 outils/og_image.js          régénère og.jpg depuis le site
 ```
 
@@ -28,13 +28,11 @@ python3 -m http.server 8000
 
 puis ouvrir http://localhost:8000.
 
-## Mettre à jour depuis le fichier source
+## Modifier le site
 
-L'outil est d'abord travaillé dans un seul fichier HTML (le fichier source). Pour reporter une nouvelle version :
+Les fichiers du dépôt sont la seule source : modifier directement `index.html`, `css/style.css`, `js/app.js`, `mentions-legales.html`.
 
-```
-python3 outils/export_artefact.py ~/Téléchargements/index.html
-```
+Après un changement de `css/style.css` ou `js/theme.js`, incrémenter le `?v=` de leur lien dans `index.html` et `mentions-legales.html`, sinon les navigateurs peuvent garder l'ancienne version en cache.
 
 ## Image d'aperçu de partage
 
@@ -47,15 +45,15 @@ node outils/og_image.js
 
 ## Changer de domaine
 
-L'adresse du site est écrite dans `URL_SITE`, en tête de `outils/export_artefact.py` (URL canonique de l'accueil et des mentions légales, og:url, og:image).
+Adresse actuelle : `https://mancheguitare.vercel.app`. Elle est écrite dans `index.html` (canonical, og:url, og:image) et `mentions-legales.html` (canonical).
 
-Pour brancher un domaine perso (par exemple `gammes-manche.fr`) :
+Pour brancher un domaine perso :
 
 1. Acheter le domaine chez un registrar (ou directement depuis Vercel, qui gère alors le DNS).
-2. Vercel, projet, Settings, Domains : ajouter `gammes-manche.fr` et `www.gammes-manche.fr`, avec redirection de `www` vers le domaine nu.
+2. Vercel, projet, Settings, Domains : ajouter le domaine et sa variante `www`, avec redirection de `www` vers le domaine nu.
 3. Chez le registrar, créer les enregistrements DNS que Vercel affiche (en général un `A` sur `@` et un `CNAME` sur `www`). Attendre que Vercel passe le domaine en « Valid Configuration » ; le certificat HTTPS est automatique.
-4. Remplacer `URL_SITE` par `https://gammes-manche.fr`, relancer l'export, pousser.
-5. Vérifier l'aperçu de partage (og:image) avec l'outil de débogage d'un réseau social, l'ancienne adresse `vercel.app` continuant de fonctionner.
+4. Remplacer l'adresse dans les deux fichiers ci-dessus, pousser.
+5. Vérifier l'aperçu de partage (og:image) avec l'outil de débogage d'un réseau social.
 
 ## Déployer
 
@@ -65,6 +63,6 @@ GitHub Pages : Settings, Pages, source « Deploy from a branch », branche `main
 
 ## Mentions légales
 
-`mentions-legales.html`, liée dans le pied de page, est générée par `outils/export_artefact.py` (constante `MENTIONS`) : la modifier là, pas dans le fichier généré. Elle donne l'éditeur (nom et e-mail de contact), l'hébergeur (Vercel Inc.) et indique qu'il n'y a aucun cookie ni mesure d'audience.
+`mentions-legales.html`, liée dans le pied de page, donne l'éditeur (nom et e-mail de contact), l'hébergeur (Vercel Inc.) et indique qu'il n'y a aucun cookie ni mesure d'audience.
 
 Si un jour une mesure d'audience ou un service tiers est ajouté, mettre à jour la section « Données personnelles et cookies » et vérifier le besoin d'un bandeau de consentement.
