@@ -767,7 +767,7 @@ function renderLegend(){
   if(S.tab==='caged'&&S.cgShape!=='all'&&S.cgScale!=='none') h+=`<span><i style="background:none;border:2.4px solid var(--muted)"></i>note de l'accord</span>`;
   if(S.tab==='triades'&&S.triView==='tri'&&!fromScale()) h+=`<span>Fond., 1er R, 2e R : renversement de chaque forme</span>`;
   if(S.tab==='triades'&&S.triView!=='six'&&fromScale()) h+=`<span>I, ii, iii… : degré de l'accord dans la gamme, degrés comptés depuis sa fondamentale</span>`;
-  if(S.tab==='triades'&&S.triView==='both') h+=`<span><i style="background:none;border:2.4px solid #fff7e6"></i>les deux notes de la sixte</span><span>6te M, 6te m : sixte majeure, mineure</span>`;
+  if(S.tab==='triades'&&S.triView==='both') h+=`<span><i class="six-ring"></i>les deux notes de la sixte</span><span>6te M, 6te m : sixte majeure, mineure</span>`;
   if(S.tab==='triades'&&S.triView==='six') h+=`<span>6te M, 6te m : sixte majeure, mineure</span>`;
   L.innerHTML=h;
 }
