@@ -55,7 +55,7 @@ input[type=number]{width:64px; font:500 13.5px var(--font-mono); padding:5px 6px
 .legend{display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--muted); align-items:center}
 .legend i{display:inline-block; width:14px; height:14px; border-radius:50%; vertical-align:-2px; margin-right:6px}
 .legend .ring{background:none; border:2px dashed var(--muted)}
-.legend .six-ring{box-sizing:border-box; width:16px; height:16px; background:#3a2416; border:2.4px solid #fff7e6; vertical-align:-3px} /* comme sur le manche : anneau crème sur fond bois, lisible en clair et en sombre */
+.legend .six-ring{box-sizing:border-box; width:17px; height:17px; vertical-align:-3px; background:none; border:3.6px solid #fff7e6; box-shadow:0 0 0 1px #000, inset 0 0 0 1px #000} /* anneau crème du manche, bordé de noir dedans et dehors pour rester lisible sur fond clair */
 .status{font-family:var(--font-display); font-weight:600; font-size:19px}
 .status small{font-family:var(--font-body); font-weight:400; font-size:14px; color:var(--muted); margin-left:8px}
 .grid2{display:grid; grid-template-columns:1.4fr 1fr; gap:18px}
