@@ -213,7 +213,10 @@ const SIX_NAME={8:'sixte mineure',9:'sixte majeure'};
 function fromScale(){ return S.triSrc==='scale'; }
 function sixScale(){ return S.triView==='six'&&fromScale(); }
 // Triades de la gamme : un seul renversement à la fois (« Tous » serait illisible)
-function triInv(){ return fromScale()&&S.triView!=='six'&&S.inv==='all'?'0':S.inv; }
+function triInv(){ const both=S.triView==='both';
+  // Vue « Les deux » : pas de fondamental (ses notes extérieures font une quinte, pas une sixte)
+  if(both&&(S.inv==='0'||(fromScale()&&S.inv==='all'))) return '1';
+  return fromScale()&&S.triView!=='six'&&S.inv==='all'?'0':S.inv; }
 function sixInv(){ return S.triView==='six'&&S.inv==='0'?'all':S.inv; }
 // Sixtes de l'accord : 1er et 2e renversements de la triade sans la note du milieu
 function chordSixths(t,q,s0){ return triadShapes(t,q,s0).filter(sh=>sh.inv>0).map(sh=>({inv:sh.inv,notes:[sh.notes[0],sh.notes[2]]})); }
@@ -457,8 +460,8 @@ function buildTriades(){
   const q=S.triQ, cq=CHORDQ[q]; const pcs=pcsOf(t,cq.iv);
   const degOf=pc=>cq.lab[cq.iv.indexOf(mod(pc-t,12))];
   if(S.triFaint) allPositions(pcs).forEach(p=>{ const pc=mod(OPEN[p.s]+p.f,12); dots.push({...p,kind:'faint',role:role(degOf(pc))}); });
-  const inv=sixInv(), six=S.triView==='six', both=S.triView==='both';
-  const shapes=(six?chordSixths(t,q,s0):triadShapes(t,q,s0)).filter(sh=>inv==='all'||sh.inv===+inv);
+  const six=S.triView==='six', both=S.triView==='both', inv=six?sixInv():triInv();
+  const shapes=(six?chordSixths(t,q,s0):triadShapes(t,q,s0)).filter(sh=>inv==='all'?!(both&&sh.inv===0):sh.inv===+inv);
   shapes.forEach(sh=>{ links.push(sh.notes); const fs=sh.notes.map(n=>n.f);
     const sixTag=sh.inv>0?(SIX_NAME[mod(sh.notes[sh.notes.length-1].m-sh.notes[0].m,12)]==='sixte majeure'?'6te M':'6te m'):'';
     tags.push({x:(dotX(Math.min(...fs))+dotX(Math.max(...fs)))/2,text:six?`${sh.notes[0].deg} et ${sh.notes[1].deg} · ${sixTag}`:INV_TAGS[sh.inv]+(both&&sh.inv>0?' · '+sixTag:'')});
@@ -560,7 +563,7 @@ function renderCtx(){
     else c.appendChild(seg('Accord',[['M','Majeur'],['m','Mineur'],['dim','Diminué'],['aug','Augmenté']],S.triQ,v=>set({triQ:v})));
     c.appendChild(seg('Cordes',six?[5,4,3,2].map(k=>[k,SIX_PAIRS[k]]):[[5,'1 2 3'],[4,'2 3 4'],[3,'3 4 5'],[2,'4 5 6']],S.strSet,v=>set({strSet:v})));
     if(six&&!sixScale()){ const lab=CHORDQ[S.triQ].lab; c.appendChild(seg('Sixte',[['all','Les deux'],['1',`${lab[1]} en bas`],['2',`${lab[2]} en bas`]],sixInv(),v=>set({inv:v}))); }
-    else if(!six) c.appendChild(seg('Renversement',(fromScale()?[]:[['all','Tous']]).concat([['0','Fondamental'],['1','1er'],['2','2e']]),triInv(),v=>set({inv:v})));
+    else if(!six) c.appendChild(seg('Renversement',(fromScale()?[]:[['all','Tous']]).concat(S.triView==='both'?[]:[['0','Fondamental']],[['1','1er'],['2','2e']]),triInv(),v=>set({inv:v})));
   } else {
     c.appendChild(seg('Tonalité',[['maj','Majeure'],['min','Mineure']],S.keyMode,v=>{ stopPlay(); set({keyMode:v,prog:0,ci:0}); }));
     c.appendChild(seg('Grille',PROGS[S.keyMode].map((p,i)=>[i,p.n]),S.prog,v=>{ stopPlay(); set({prog:v,ci:0}); }));
@@ -776,7 +779,7 @@ function renderStatus(){
   else if(S.tab==='triades'&&sixScale()){ st.innerHTML=`Gamme ${S.sixKey==='maj'?'majeure':'mineure'} de ${nm(S.t,fl)}<small>sixtes, cordes ${SIX_PAIRS[S.strSet]}</small>`; }
   else if(S.tab==='triades'&&fromScale()){ st.innerHTML=`Gamme ${S.sixKey==='maj'?'majeure':'mineure'} de ${nm(S.t,fl)}<small>${S.triView==='both'?'triades et sixtes':'triades'}, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}, ${INV_NAMES[+triInv()].toLowerCase()}</small>`; }
   else if(S.tab==='triades'&&S.triView==='six'){ const lab=CHORDQ[S.triQ].lab, iv=sixInv(); st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>sixtes, cordes ${SIX_PAIRS[S.strSet]}${iv==='all'?'':`, ${lab[+iv]} en bas`}</small>`; }
-  else if(S.tab==='triades'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>${S.triView==='both'?'triades et sixtes':'triades'}, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}${S.inv==='all'?'':', '+INV_NAMES[+S.inv].toLowerCase()}</small>`; }
+  else if(S.tab==='triades'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>${S.triView==='both'?'triades et sixtes':'triades'}, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}${triInv()==='all'?'':', '+INV_NAMES[+triInv()].toLowerCase()}</small>`; }
   else if(S.tab==='barres'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.cq].fr}<small>${S.shape==='both'?'formes de Mi et de La':SHAPES[S.shape].name}</small>`; }
   else { const {ch,cq}=gridInfo; st.innerHTML=`${nm(ch.root,fl)}${cq.suf}<small>${ch.rom} en ${nm(S.t,fl)} ${S.keyMode==='min'?'mineur':'majeur'}, position ${S.box+1}</small>`; }
 }
