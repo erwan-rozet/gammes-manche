@@ -62,7 +62,7 @@ function flatsFor(t,minor){ return FLAT_MAJ.has(minor?mod(t+3,12):t); }
 /* ---------- État ---------- */
 const S={tab:'gammes', t:9, scale:'pmin', view:'pos', pat:0, labels:'deg', sol:true, lowTop:false,
   showRest:true, markExtra:true, disp:'both', shapeF:'both', pairS:4, oneS:0, cq:'M', shape:'both', chordTones:true, refNames:false,
-  cgQ:'M', cgShape:'all', cgScale:'penta', triQ:'M', strSet:5, inv:'all', triFaint:true,
+  cgQ:'M', cgShape:'all', cgScale:'penta', triQ:'M', strSet:5, inv:'all', triFaint:true, triView:'tri', sixSrc:'chord', sixKey:'maj',
   keyMode:'min', prog:0, ci:0, base:'penta', box:0, showBarre:true, bpm:80, playing:false, beat:-1};
 
 function nm(pc, flats){ const raw=(flats?FLAT:SHARP)[mod(pc,12)]; if(!S.sol) return raw; return SOL[raw[0]]+raw.slice(1); }
@@ -77,7 +77,7 @@ function spell(rootPc, lab, flats){ const st=degSemis(lab); if(st===null) return
 function curMinor(){
   if(S.tab==='gammes') return SCALES[S.scale].minor;
   if(S.tab==='barres') return S.cq==='m';
-  if(S.tab==='triades') return S.triQ==='m'||S.triQ==='dim';
+  if(S.tab==='triades') return sixScale()?S.sixKey==='min':(S.triQ==='m'||S.triQ==='dim');
   if(S.tab==='caged') return S.cgQ==='m';
   if(S.tab==='apprendre') return learnMinor();
   return S.keyMode==='min';
@@ -197,6 +197,25 @@ function triadShapes(t,q,s0){
   }
   return out.sort((a,b)=>Math.min(...a.notes.map(n=>n.f))-Math.min(...b.notes.map(n=>n.f)));
 }
+
+/* ---------- Sixtes ---------- */
+// Une sixte = deux notes sur deux cordes séparées par une corde sautée (cordes s0 et s0+2).
+const SIX_PAIRS={5:'1 et 3',4:'2 et 4',3:'3 et 5',2:'4 et 6'};
+const SIX_NAME={8:'sixte mineure',9:'sixte majeure'};
+function sixScale(){ return S.triView==='six'&&S.sixSrc==='scale'; }
+function sixInv(){ return S.triView==='six'&&S.inv==='0'?'all':S.inv; }
+// Sixtes de l'accord : 1er et 2e renversements de la triade sans la note du milieu
+function chordSixths(t,q,s0){ return triadShapes(t,q,s0).filter(sh=>sh.inv>0).map(sh=>({inv:sh.inv,notes:[sh.notes[0],sh.notes[2]]})); }
+// Sixtes de la gamme : chaque note sur la corde grave, la note de la gamme cinq degrés plus haut sur la corde aiguë
+function scaleSixths(t,scKey,s0){
+  const sc=SCALES[scKey], out=[];
+  for(let f=0;f<=FRETS;f++){ const m=OPEN[s0]+f, i=sc.iv.indexOf(mod(m-t,12)); if(i<0) continue;
+    const j=(i+5)%7, m2=m+mod(sc.iv[j]-sc.iv[i],12), f2=m2-OPEN[s0+2]; if(f2<0||f2>FRETS) continue;
+    out.push({i,notes:[{s:s0,f,m,deg:sc.lab[i]},{s:s0+2,f:f2,m:m2,deg:sc.lab[j]}]}); }
+  return out;
+}
+// Dessin d'une sixte sur une paire de cordes : décalage de la note aiguë par rapport à la grave
+function sixShape(semis,s0){ const d=semis-(OPEN[s0+2]-OPEN[s0]); return d===0?'même case':(d<0?`${-d} case${d<-1?'s':''} en arrière`:`${d} case${d>1?'s':''} plus loin`); }
 
 /* ---------- CAGED ---------- */
 // décalages par corde (6 -> 1) par rapport au sillet de l'accord ouvert ; rs = corde de la tonique, ro = case de la tonique
@@ -403,14 +422,24 @@ function nearestBarre(ch, center){
   return best;
 }
 function buildTriades(){
-  const t=S.t, q=S.triQ, cq=CHORDQ[q]; const pcs=pcsOf(t,cq.iv);
+  const t=S.t, s0=S.strSet-2, dots=[], links=[], tags=[]; lastPattern=[]; S._triSeq=false;
+  if(sixScale()){
+    const sc=SCALES[S.sixKey], pcs=pcsOf(t,sc.iv), degOf=pc=>sc.lab[sc.iv.indexOf(mod(pc-t,12))];
+    if(S.triFaint) allPositions(pcs).forEach(p=>{ const pc=mod(OPEN[p.s]+p.f,12); dots.push({...p,kind:'faint',role:role(degOf(pc))}); });
+    const pairs=scaleSixths(t,S.sixKey,s0);
+    pairs.forEach(p=>{ links.push(p.notes); p.notes.forEach(n=>{ const L=labelFor(mod(n.m,12),n.deg); dots.push({s:n.s,f:n.f,kind:'strong',role:role(n.deg),text:L.text,mono:L.mono}); }); });
+    const i0=Math.max(0,pairs.findIndex(p=>p.i===0)); S._tri=pairs.slice(i0,i0+8); S._triSeq=true;
+    drawBoard(mergeDots(dots),[],[],false,links,tags); return;
+  }
+  const q=S.triQ, cq=CHORDQ[q]; const pcs=pcsOf(t,cq.iv);
   const degOf=pc=>cq.lab[cq.iv.indexOf(mod(pc-t,12))];
-  const dots=[], links=[], tags=[];
   if(S.triFaint) allPositions(pcs).forEach(p=>{ const pc=mod(OPEN[p.s]+p.f,12); dots.push({...p,kind:'faint',role:role(degOf(pc))}); });
-  const shapes=triadShapes(t,q,S.strSet-2).filter(sh=>S.inv==='all'||sh.inv===+S.inv);
-  lastPattern=[];
-  shapes.forEach(sh=>{ links.push(sh.notes); const fs=sh.notes.map(n=>n.f); tags.push({x:(dotX(Math.min(...fs))+dotX(Math.max(...fs)))/2,text:INV_TAGS[sh.inv]});
-    sh.notes.forEach(n=>{ const pc=mod(n.m,12); const L=labelFor(pc,n.deg); dots.push({s:n.s,f:n.f,kind:'strong',role:role(n.deg),text:L.text,mono:L.mono}); }); });
+  const inv=sixInv(), six=S.triView==='six', both=S.triView==='both';
+  const shapes=(six?chordSixths(t,q,s0):triadShapes(t,q,s0)).filter(sh=>inv==='all'||sh.inv===+inv);
+  shapes.forEach(sh=>{ links.push(sh.notes); const fs=sh.notes.map(n=>n.f);
+    const sixTag=sh.inv>0?(SIX_NAME[mod(sh.notes[sh.notes.length-1].m-sh.notes[0].m,12)]==='sixte majeure'?'6te M':'6te m'):'';
+    tags.push({x:(dotX(Math.min(...fs))+dotX(Math.max(...fs)))/2,text:six?`${sh.notes[0].deg} et ${sh.notes[1].deg} · ${sixTag}`:INV_TAGS[sh.inv]+(both&&sh.inv>0?' · '+sixTag:'')});
+    sh.notes.forEach((n,k)=>{ const pc=mod(n.m,12); const L=labelFor(pc,n.deg); dots.push({s:n.s,f:n.f,kind:'strong',role:role(n.deg),text:L.text,mono:L.mono,outline:both&&sh.inv>0&&k!==1}); }); });
   S._tri=shapes;
   drawBoard(mergeDots(dots),[],[],false,links,tags);
 }
@@ -501,9 +530,14 @@ function renderCtx(){
     c.appendChild(seg('Forme',[['all','Les 5']].concat(order.map(k=>[k,k])),S.cgShape,v=>set({cgShape:v})));
     if(S.cgShape!=='all') c.appendChild(seg('Gamme autour',[['penta','Penta'],['scale','Gamme complète'],['none','Aucune']],S.cgScale,v=>set({cgScale:v})));
   } else if(S.tab==='triades'){
-    c.appendChild(seg('Accord',[['M','Majeur'],['m','Mineur'],['dim','Diminué'],['aug','Augmenté']],S.triQ,v=>set({triQ:v})));
-    c.appendChild(seg('Cordes',[[5,'1 2 3'],[4,'2 3 4'],[3,'3 4 5'],[2,'4 5 6']],S.strSet,v=>set({strSet:v})));
-    c.appendChild(seg('Renversement',[['all','Tous'],['0','Fondamental'],['1','1er'],['2','2e']],S.inv,v=>set({inv:v})));
+    const six=S.triView==='six';
+    c.appendChild(seg('Voir',[['tri','Triades'],['six','Sixtes'],['both','Les deux']],S.triView,v=>set({triView:v})));
+    if(six) c.appendChild(seg('Sixtes',[['chord',"De l'accord"],['scale','De la gamme']],S.sixSrc,v=>set({sixSrc:v})));
+    if(sixScale()) c.appendChild(seg('Gamme',[['maj','Majeure'],['min','Mineure']],S.sixKey,v=>set({sixKey:v})));
+    else c.appendChild(seg('Accord',[['M','Majeur'],['m','Mineur'],['dim','Diminué'],['aug','Augmenté']],S.triQ,v=>set({triQ:v})));
+    c.appendChild(seg('Cordes',six?[5,4,3,2].map(k=>[k,SIX_PAIRS[k]]):[[5,'1 2 3'],[4,'2 3 4'],[3,'3 4 5'],[2,'4 5 6']],S.strSet,v=>set({strSet:v})));
+    if(six&&!sixScale()){ const lab=CHORDQ[S.triQ].lab; c.appendChild(seg('Sixte',[['all','Les deux'],['1',`${lab[1]} en bas`],['2',`${lab[2]} en bas`]],sixInv(),v=>set({inv:v}))); }
+    else if(!six) c.appendChild(seg('Renversement',[['all','Tous'],['0','Fondamental'],['1','1er'],['2','2e']],S.inv,v=>set({inv:v})));
   } else {
     c.appendChild(seg('Tonalité',[['maj','Majeure'],['min','Mineure']],S.keyMode,v=>{ stopPlay(); set({keyMode:v,prog:0,ci:0}); }));
     c.appendChild(seg('Grille',PROGS[S.keyMode].map((p,i)=>[i,p.n]),S.prog,v=>{ stopPlay(); set({prog:v,ci:0}); }));
@@ -527,7 +561,7 @@ function renderDisp(){
     d.appendChild(chk("Notes de l'accord sur tout le manche",S.chordTones,v=>set({chordTones:v}),'c-ct'));
     d.appendChild(chk('Noms des notes cordes 6 et 5',S.refNames,v=>set({refNames:v}),'c-ref'));
   }
-  if(S.tab==='triades') d.appendChild(chk("Notes de l'accord sur tout le manche",S.triFaint,v=>set({triFaint:v}),'c-tf'));
+  if(S.tab==='triades') d.appendChild(chk(sixScale()?'Notes de la gamme sur tout le manche':"Notes de l'accord sur tout le manche",S.triFaint,v=>set({triFaint:v}),'c-tf'));
   if(S.tab==='grille') d.appendChild(chk('Barré le plus proche',S.showBarre,v=>set({showBarre:v}),'c-barre'));
   d.appendChild(chk('Corde grave en haut',S.lowTop,v=>set({lowTop:v}),'c-low'));
   if(S.tab!=='grille'&&S.tab!=='apprendre') d.appendChild(btn(S.tab==='barres'||S.tab==='triades'||S.tab==='caged'?'▶ Gratter':'▶ Écouter',playPattern));
@@ -620,8 +654,33 @@ function explainTriades(){
   if(q==='aug') h+=`<p>L'accord augmenté est symétrique (tierces majeures empilées) : ses trois renversements ont la même forme, décalée de 4 cases.</p>`;
   return h;
 }
+function bothNote(){ const cq=CHORDQ[S.triQ]; return `<p><b>Et les sixtes.</b> Dans le 1er et le 2e renversement, les deux notes extérieures (cerclées de blanc, cordes ${SIX_PAIRS[S.strSet]}) forment une sixte : ${cq.lab[1]} sous ${cq.lab[0]}, puis ${cq.lab[2]} sous ${cq.lab[1]}. Sans la note du milieu, la triade devient une sixte. Le fondamental n'en a pas : ses notes extérieures, ${cq.lab[0]} et ${cq.lab[2]}, forment une quinte. Sur 12 cases, tu as donc trois triades mais seulement deux sixtes.</p>`; }
 function sideTriades(){
   return `<h3>À quoi ça sert</h3><p>Accompagner sans barré : sur les cordes aiguës, une triade sonne clair et laisse de la place au bassiste ou à une deuxième guitare.</p><p>Relier aux barrés : chaque triade est un morceau d'un barré. Les notes pâles montrent l'accord entier, tu vois de quelle forme la triade est extraite.</p><p>Exercice : sur une grille, garde les cordes 1 2 3 et choisis pour chaque accord la triade la plus proche de la précédente. Ta main bouge de deux cases au plus, et ça sonne comme un vrai guitariste rythmique.</p>`;
+}
+function explainSixtes(){
+  const t=S.t, fl=curFlats(), tn=nm(t,fl), s0=S.strSet-2, pair=SIX_PAIRS[S.strSet], hi=6-(s0+2), lo=6-s0;
+  if(sixScale()){
+    const sc=SCALES[S.sixKey], kn=S.sixKey==='maj'?'majeure':'mineure';
+    let h=`<h2>Sixtes de la gamme ${kn} de ${tn}</h2>`;
+    h+=notesRow(t,sc.iv,sc.lab,fl);
+    h+=`<p>Chaque note de la gamme, sur la corde ${lo}, jouée avec la note de la gamme une sixte au-dessus, sur la corde ${hi}. Tu montes la gamme par paires, une corde sautée entre les deux : c'est le son des guitares soul, R&B et country.</p>`;
+    const q=sc.iv.map((x,i)=>mod(sc.iv[(i+5)%7]-x,12));
+    h+=`<p><b>Deux dessins seulement.</b> Sixte majeure : note aiguë ${sixShape(9,s0)}. Sixte mineure : ${sixShape(8,s0)}. Dans la gamme ${kn}, en partant de ${tn} : ${sc.lab.map((l,i)=>`${l} ${q[i]===9?'M':'m'}`).join(', ')}.</p>`;
+    h+=`<p>Les paires qui partent de ${sc.lab[2]} et de 5 contiennent deux notes de l'accord de ${tn} : ce sont les sixtes de l'accord, à viser pour finir une phrase.</p>`;
+    return h;
+  }
+  const q=S.triQ, cq=CHORDQ[q]; const n=i=>spell(t,cq.lab[i],fl);
+  const q1=SIX_NAME[mod(cq.iv[0]-cq.iv[1],12)], q2=SIX_NAME[mod(cq.iv[1]-cq.iv[2],12)];
+  let h=`<h2>Sixtes de ${tn} ${cq.fr}</h2>`;
+  h+=notesRow(t,cq.iv,cq.lab,fl);
+  h+=`<p>Une sixte, ce sont deux notes sur deux cordes séparées par une corde sautée, ici les cordes ${pair}. Dans un accord, deux paires sonnent en sixte :</p>`;
+  h+=`<p><b>${cq.lab[1]} en bas</b> : ${n(1)} sous ${n(0)}, ${q1} (note aiguë ${sixShape(mod(cq.iv[0]-cq.iv[1],12),s0)}).<br><b>${cq.lab[2]} en bas</b> : ${n(2)} sous ${n(1)}, ${q2} (note aiguë ${sixShape(mod(cq.iv[1]-cq.iv[2],12),s0)}).</p>`;
+  h+=`<p><b>Le lien avec les triades.</b> Prends le 1er ou le 2e renversement sur les cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]} et enlève la note du milieu : il reste une sixte. Le fondamental, lui, n'en donne pas : ses notes extérieures forment une quinte. Choisis « Les deux » pour le voir.</p>`;
+  return h;
+}
+function sideSixtes(){
+  return `<h3>À quoi ça sert</h3><p>Deux notes au lieu de trois : plus léger qu'une triade, plus plein qu'une note seule. Parfait pour remplir entre deux phrases de chant ou doubler une mélodie.</p><p>Le geste typique : glisser vers la sixte de l'accord depuis une case en dessous, ou passer d'une sixte de l'accord à l'autre en montant le manche.</p><p>Exercice : monte et descends la gamme en sixtes sur les cordes 1 et 3 (Sixtes, De la gamme). Puis, sur une grille, joue pour chaque accord la sixte la plus proche de la précédente, comme pour enchaîner les triades.</p>`;
 }
 function explainCaged(){
   const t=S.t, q=S.cgQ, cq=CHORDQ[q], fl=curFlats(); const tn=nm(t,fl);
@@ -666,10 +725,12 @@ function renderLegend(){
   if(S.tab==='gammes'&&segsShown) h+=`<span><i class="bar" style="background:#e5683e"></i>rectangle</span><span><i class="bar" style="background:#8197d6"></i>pile</span><span><i class="bar dash"></i>décalage entre Sol et Si</span>`;
   if(S.tab==='grille') h+=`<span><i style="background:none;border:2.5px solid var(--r1)"></i>note d'accord hors position</span>`;
   if(S.tab==='grille'&&gridInfo.ch&&gridInfo.ch.q==='dim') h+=`<span><i style="background:#8b7bd8"></i>♭5</span>`;
-  if(S.tab==='triades'&&(S.triQ==='dim'||S.triQ==='aug')) h+=`<span><i style="background:#8b7bd8"></i>${S.triQ==='dim'?'♭5':'♯5'}</span>`;
+  if(S.tab==='triades'&&!sixScale()&&(S.triQ==='dim'||S.triQ==='aug')) h+=`<span><i style="background:#8b7bd8"></i>${S.triQ==='dim'?'♭5':'♯5'}</span>`;
   if(S.tab==='apprendre') h+=(S.ch==='ore'&&SCALES[S.earScale].blue?`<span><i style="background:#3d7bf2"></i>blue note</span>`:'')+(['cou','ana','ent','ten','enc'].includes(S.ch)?`<span><i style="background:none;border:2.5px solid var(--r1)"></i>${S.ch==='ten'?'accord de résolution (I)':S.ch==='enc'?'accord précédent':'même note ailleurs'}</span>`:'')+(['cou','ana','ent'].includes(S.ch)?`<span><i style="background:none;border:2.4px solid var(--muted)"></i>barré</span>`:'')+(S.ch==='int'||S.ch==='oct'?`<span>Clique sur une case pour changer de note</span>`:'');
   if(S.tab==='caged'&&S.cgShape!=='all'&&S.cgScale!=='none') h+=`<span><i style="background:none;border:2.4px solid var(--muted)"></i>note de l'accord</span>`;
-  if(S.tab==='triades') h+=`<span>Fond., 1er R, 2e R : renversement de chaque forme</span>`;
+  if(S.tab==='triades'&&S.triView==='tri') h+=`<span>Fond., 1er R, 2e R : renversement de chaque forme</span>`;
+  if(S.tab==='triades'&&S.triView==='both') h+=`<span><i style="background:none;border:2.4px solid #fff7e6"></i>les deux notes de la sixte</span><span>6te M, 6te m : sixte majeure, mineure</span>`;
+  if(S.tab==='triades'&&S.triView==='six') h+=`<span>6te M, 6te m : sixte majeure, mineure</span>`;
   L.innerHTML=h;
 }
 function renderStatus(){
@@ -677,7 +738,9 @@ function renderStatus(){
   if(S.tab==='gammes'){ const sc=SCALES[S.scale]; const v=({pos:`Position ${S.pat+1}`,diag:`Diagonale ${S.pat+1}`,shape:'Rectangles et piles',pair:`Cordes ${6-S.pairS} et ${5-S.pairS}`,one:`Corde ${6-S.oneS}`,all:'Manche entier'})[S.view]; st.innerHTML=`${sc.name} en ${nm(S.t,fl)}<small>${v}</small>`; }
   else if(S.tab==='apprendre'){ st.innerHTML=`${CHAPTERS.find(c=>c[0]===S.ch)[1].replace(/^\d+\. /,'')}<small>Apprendre, chapitre ${CHAPTERS.findIndex(c=>c[0]===S.ch)+1} sur ${CHAPTERS.length}</small>`; }
   else if(S.tab==='caged'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.cgQ].fr}<small>CAGED, ${S.cgShape==='all'?'les 5 formes':'forme '+S.cgShape}</small>`; }
-  else if(S.tab==='triades'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>triades, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}${S.inv==='all'?'':', '+INV_NAMES[+S.inv].toLowerCase()}</small>`; }
+  else if(S.tab==='triades'&&sixScale()){ st.innerHTML=`Gamme ${S.sixKey==='maj'?'majeure':'mineure'} de ${nm(S.t,fl)}<small>sixtes, cordes ${SIX_PAIRS[S.strSet]}</small>`; }
+  else if(S.tab==='triades'&&S.triView==='six'){ const lab=CHORDQ[S.triQ].lab, iv=sixInv(); st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>sixtes, cordes ${SIX_PAIRS[S.strSet]}${iv==='all'?'':`, ${lab[+iv]} en bas`}</small>`; }
+  else if(S.tab==='triades'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.triQ].fr}<small>${S.triView==='both'?'triades et sixtes':'triades'}, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}${S.inv==='all'?'':', '+INV_NAMES[+S.inv].toLowerCase()}</small>`; }
   else if(S.tab==='barres'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.cq].fr}<small>${S.shape==='both'?'formes de Mi et de La':SHAPES[S.shape].name}</small>`; }
   else { const {ch,cq}=gridInfo; st.innerHTML=`${nm(ch.root,fl)}${cq.suf}<small>${ch.rom} en ${nm(S.t,fl)} ${S.keyMode==='min'?'mineur':'majeur'}, position ${S.box+1}</small>`; }
 }
@@ -696,7 +759,7 @@ function render(){
   const ex=document.getElementById('explain'), sd=document.getElementById('side');
   if(S.tab==='gammes'){ ex.innerHTML=explainGammes(); sd.innerHTML=sideGammes(); }
   else if(S.tab==='barres'){ ex.innerHTML=explainBarres(); sd.innerHTML=sideBarres(); }
-  else if(S.tab==='triades'){ ex.innerHTML=explainTriades(); sd.innerHTML=sideTriades(); }
+  else if(S.tab==='triades'){ ex.innerHTML=S.triView==='six'?explainSixtes():S.triView==='both'?explainTriades()+bothNote():explainTriades(); sd.innerHTML=S.triView==='tri'?sideTriades():sideSixtes(); }
   else if(S.tab==='caged'){ ex.innerHTML=explainCaged(); sd.innerHTML=sideCaged(); }
   else if(S.tab==='apprendre'){ ex.innerHTML=explainLearn(); sd.innerHTML=sideLearn(); wireLearn(); }
   else { ex.innerHTML=explainGrille(); sd.innerHTML=sideGrille(); wireGrille(); }
@@ -725,6 +788,7 @@ function pluck(midi,when,gain){ try{ const ctx=ac(); if(!ctx) return; const k=ks
 function tick(accent){ try{ const ctx=ac(); if(!ctx) return; const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=accent?1600:1100; g.gain.setValueAtTime(accent?.22:.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.05); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.06); }catch(e){} }
 function playPattern(){
   if(S.tab==='caged'){ (S._cg||[]).forEach((sh,gi)=>sh.notes.slice().sort((a,b)=>a.s-b.s).forEach((n,i)=>pluck(n.m,gi*1.1+i*.035,.38))); return; }
+  if(S.tab==='triades'&&S._triSeq){ const p=S._tri||[]; p.concat(p.slice(0,-1).reverse()).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.42+i*.02,.42))); return; }
   if(S.tab==='triades'){ (S._tri||[]).slice(0,9).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.7+i*.04,.42))); return; }
   if(S.tab==='barres'){
     const groups=S.shape==='both'?['E','A']:[S.shape];
@@ -1047,7 +1111,7 @@ function loopStep(){
 
 /* ---------- Onglets et adresse ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ stopPlay(); stopLearn(); S.tab=b.dataset.tab; try{ history.replaceState(null,'','#'+S.tab); }catch(e){ location.hash=S.tab; } render(); }));
-function fromHash(){ const h=(location.hash||'').slice(1); if(['apprendre','gammes','barres','triades','caged','grille'].includes(h)) S.tab=h; }
+function fromHash(){ const h=(location.hash||'').slice(1); if(h==='sixtes'){ S.tab='triades'; S.triView='six'; return; } if(['apprendre','gammes','barres','triades','caged','grille'].includes(h)) S.tab=h; }
 window.addEventListener('hashchange',()=>{ fromHash(); stopPlay(); stopLearn(); render(); });
 fromHash(); render();
 })();
