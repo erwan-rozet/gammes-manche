@@ -625,7 +625,6 @@ function sideGammes(){
   else if(S.view==='pair') h+="<p>Improvise sans quitter ces deux cordes pendant toute une grille. Tu es forcé de bouger le long du manche et tu découvres des phrases que les positions ne donnent pas.</p>";
   else if(S.view==='one') h+="<p>Une corde, une gamme : le meilleur exercice pour comprendre les écarts et entendre chaque degré.</p>";
   else h+="<p>Choisis une corde et joue la gamme dessus de la case 0 à la 12, puis passe en Positions pour la retrouver en place.</p>";
-  h+='<p class="hint">Découpage rectangles et piles inspiré de la méthode <a href="https://fretscience.com/tools/scale-visualizer">Fret Science</a>.</p>';
   return h;
 }
 function explainBarres(){
