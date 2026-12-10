@@ -411,6 +411,15 @@ function buildGammes(){
   if(S.view!=='all' && (S.showRest||S.view==='shape')){ allPositions(pcs).forEach(p=>{ const pc=mod(OPEN[p.s]+p.f,12); dots.push({...p,kind:'faint',role:roleOf(degOf(pc))}); }); }
   pattern.forEach(p=>{ const pc=mod(OPEN[p.s]+p.f,12); const dl=degOf(pc); const L=labelFor(pc,dl); dots.push({s:p.s,f:p.f,kind:'strong',role:roleOf(dl),text:L.text,mono:L.mono,extra:S.markExtra&&p.extra,copy:p.copy}); });
   drawBoard(mergeDots(dots),[],[],false,[],[],segs,gb);
+  if(S.view==='one') stepPills(pattern);
+}
+// Vue Une corde : l'écart entre deux notes voisines, en cases (T = 2 cases, ½ = 1 case)
+function stepPills(pattern){
+  const ps=pattern.slice().sort((a,b)=>a.f-b.f);
+  for(let k=1;k<ps.length;k++){ const a=ps[k-1], z=ps[k], d=z.f-a.f, s=a.s; const txt=STEP_SHORT[d]||String(d);
+    const x=(dotX(a.f)+dotX(z.f))/2, y=strY(s)+(strY(s)===TOP?17:-17), w=txt.length>1?24:18;
+    el('rect',{x:x-w/2,y:y-7,width:w,height:14,rx:7,fill:d===1?'#ffd35c':'#f3ead6',stroke:'#1c140e','stroke-width':1},svg);
+    const t=el('text',{x,y:y+4,'text-anchor':'middle','font-family':'IBM Plex Mono, monospace','font-size':10.5,'font-weight':700,fill:'#1c140e'},svg); t.textContent=txt; }
 }
 function buildBarres(){
   const t=S.t, q=S.cq; const cq=CHORDQ[q]; const pcs=pcsOf(t,cq.iv);
@@ -600,8 +609,59 @@ const FORMULA={
   blues:'La penta mineure plus le ♭5.',
   bluesmaj:'La penta majeure plus le ♭3.'
 };
-const STEP={1:'demi-ton',2:'ton',3:'ton et demi'};
-function stepsText(iv){ const st=iv.map((x,i)=>(i<iv.length-1?iv[i+1]:12)-x).map(n=>STEP[n]); const t=st.join(', '); return t.charAt(0).toUpperCase()+t.slice(1)+'.'; }
+/* ---------- Intervalles d'une gamme ---------- */
+const STEP_SHORT={1:'½',2:'T',3:'1½',4:'2T'};
+const ORD={1:'unisson',2:'seconde',3:'tierce',4:'quarte',5:'quinte',6:'sixte',7:'septième'};
+function ivName(lab){ const m=/^([♭♯]?)(\d+)$/.exec(lab||''); if(!m) return ''; const n=+m[2], a=m[1]; if(n===1) return 'unisson';
+  const q=[4,5].includes(n)?(a==='♯'?'augmentée':a==='♭'?'diminuée':'juste'):(a==='♯'?'augmentée':a==='♭'?'mineure':'majeure'); return ORD[n]+' '+q; }
+function scaleSteps(iv){ return iv.map((x,i)=>(i<iv.length-1?iv[i+1]:12)-x); }
+const rulerBase=t=>52+mod(t-4,12); // tonique entre Mi 3 et Ré♯ 4
+// Règle chromatique : les 12 demi-tons d'une octave, comme les cases d'une corde. Écarts dessous, altérations par rapport à la majeure dessus.
+function scaleRuler(t, sc, fl){
+  const X=i=>26+i*42, Y=64, n=sc.iv.length, st=scaleSteps(sc.iv), b=rulerBase(t);
+  let g=`<svg class="ruler" viewBox="0 0 556 132" role="img" aria-label="Écarts de la gamme sur une octave"><defs><marker id="rArrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" class="r-arrowhead"/></marker></defs>`;
+  g+=`<line x1="${X(0)}" x2="${X(12)}" y1="${Y}" y2="${Y}" class="r-line"/>`;
+  const used=new Set(sc.iv);
+  for(let i=1;i<12;i++) if(!used.has(i)) g+=`<circle cx="${X(i)}" cy="${Y}" r="2.6" class="r-slot"/>`;
+  // degrés altérés : flèche depuis la place qu'ils ont dans la gamme majeure
+  sc.lab.forEach((lab,k)=>{ const m=/^([♭♯])(\d+)$/.exec(lab); if(!m) return; const nat=DEG_ST[m[2]], act=sc.iv[k]; if(nat===undefined||nat===act) return;
+    if(!used.has(nat)) g+=`<circle cx="${X(nat)}" cy="${Y}" r="10" class="r-ghost"/><text x="${X(nat)}" y="${Y+4}" class="r-ghost-t">${m[2]}</text>`;
+    const x1=X(nat), x2=X(act); g+=`<path d="M${x1} ${Y-14} Q${(x1+x2)/2} ${Y-44} ${x2+(x2>x1?-4:4)} ${Y-16}" class="r-arrow" marker-end="url(#rArrow)"/>`; });
+  sc.iv.concat([12]).forEach((i,k)=>{ const lab=k<n?sc.lab[k]:'1'; const r=(sc.blue&&sc.blue.includes(lab))?'blue':role(lab);
+    g+=`<g class="r-note${k===n?' r-oct':''}" data-m="${b+i}" tabindex="0" role="button" aria-label="${spell(t,lab,fl)}, ${lab}"><circle cx="${X(i)}" cy="${Y}" r="13" fill="${ROLE_FILL[r]}" class="r-dot"/><text x="${X(i)}" y="${Y+4}" fill="${ROLE_TEXT[r]}" class="r-lab">${lab}</text></g><text x="${X(i)}" y="${Y+30}" class="r-name">${spell(t,lab,fl)}</text>`; });
+  st.forEach((d,k)=>{ const a=X(sc.iv[k])+5, z=X(k<n-1?sc.iv[k+1]:12)-5, half=d===1;
+    g+=`<path d="M${a} 102 V108 H${z} V102" class="r-step${half?' half':''}"/><text x="${(a+z)/2}" y="124" class="r-step-t${half?' half':''}">${STEP_SHORT[d]||d}</text>`; });
+  return g+'</svg>';
+}
+function scaleTheory(t, sc){
+  const st=scaleSteps(sc.iv), n=sc.iv.length, lab=sc.lab;
+  const cnt=k=>st.filter(x=>x===k).length;
+  const parts=[[2,'ton','tons'],[1,'demi-ton','demi-tons'],[3,'ton et demi','tons et demi']].filter(([k])=>cnt(k)).map(([k,s,p])=>`${cnt(k)} ${cnt(k)>1?p:s}`);
+  const halves=st.map((d,k)=>d===1?`${lab[k]} et ${k<n-1?lab[k+1]:'1'}`:null).filter(Boolean);
+  let h=`<p><b>Les écarts.</b> ${n} notes, donc ${n} écarts qui font le tour de l'octave (12 demi-tons) : ${parts.join(', ')}. Une colonne du schéma vaut une case sur une corde : clique une note pour l'entendre.</p>`;
+  if(halves.length) h+=`<p><b>Les demi-tons font la couleur.</b> Ici ils tombent entre ${halves.join(', entre ')}. Ce sont les notes les plus proches, donc les plus attirées l'une par l'autre : déplace un seul demi-ton et tu changes de gamme.</p>`;
+  else h+=`<p><b>Aucun demi-ton.</b> Aucune note n'est collée à une autre : rien ne frotte, mais rien n'attire non plus vers une note de repos.${n===5?" C'est pour ça qu'elle passe partout.":''}</p>`;
+  const alts=lab.filter(l=>/^[♭♯]/.test(l)&&!(sc.blue||[]).includes(l));
+  const nums=new Set(lab.map(l=>+l.replace(/[♭♯]/,'')));
+  const missing=[2,3,4,5,6,7].filter(k=>!nums.has(k));
+  if(!alts.length&&!missing.length) h+=`<p><b>La référence.</b> Tous les degrés sont naturels : T T ½ T T T ½. Toutes les autres gammes se décrivent par rapport à celle-ci, en disant quels degrés sont baissés (♭) ou haussés (♯).</p>`;
+  else { const bits=[], le=a=>a.map(l=>'le '+l.slice(1)).join(', ').replace(/, ([^,]*)$/,' et $1');
+    const fl_=alts.filter(l=>l[0]==='♭'), sh=alts.filter(l=>l[0]==='♯');
+    if(fl_.length) bits.push(`elle baisse ${le(fl_)} d'un demi-ton (${fl_.join(', ')})`); if(sh.length) bits.push(`elle hausse ${le(sh)} d'un demi-ton (${sh.join(', ')})`);
+    if(alts.length) bits[bits.length-1]+=', les flèches partent de leur place dans la majeure';
+    if(missing.length) bits.push(`elle n'a pas de ${missing.join(' ni de ')}`); h+=`<p><b>Par rapport à la majeure,</b> ${bits.join(' et ')}.</p>`; }
+  if(sc.mode&&sc.mode.n>1){ const mo=SCALES[sc.mode.of], ms=scaleSteps(mo.iv).map(d=>STEP_SHORT[d]); const k=sc.mode.n-1;
+    h+=`<p><b>Un mode, c'est une rotation.</b> La gamme ${MODE_OF[sc.mode.of]} enchaîne <span class="formula">${ms.join(' ')}</span>. Commence la lecture à son ${sc.mode.n}e écart et tu obtiens <span class="formula">${ms.slice(k).concat(ms.slice(0,k)).join(' ')}</span> : les mêmes écarts, un autre point de départ, donc une autre couleur.</p>`; }
+  for(let p=1;p<n;p++){ if(n%p) continue; if(st.every((d,i)=>d===st[i%p])){ if(p<n){ const span=st.slice(0,p).reduce((a,b)=>a+b,0); h+=`<p><b>Gamme symétrique.</b> Le motif <span class="formula">${st.slice(0,p).map(d=>STEP_SHORT[d]).join(' ')}</span> se répète ${n/p} fois. Décale-la de ${span} demi-tons et tu retombes sur les mêmes notes : elle n'a pas de vraie tonique, d'où son son flottant.</p>`; } break; } }
+  return h;
+}
+function intervalTable(t, sc, fl){
+  const rows=sc.iv.map((i,k)=>`<tr><td><b>${sc.lab[k]}</b></td><td>${spell(t,sc.lab[k],fl)}</td><td>${ivName(sc.lab[k])}</td><td>${i}</td></tr>`).join('');
+  const tri=[]; sc.iv.forEach((a,x)=>sc.iv.forEach((b2,y)=>{ if(y>x&&b2-a===6) tri.push(`${sc.lab[x]} et ${sc.lab[y]} (${spell(t,sc.lab[x],fl)}, ${spell(t,sc.lab[y],fl)})`); }));
+  return `<h3>Intervalles depuis la tonique</h3><table class="ref ivt"><tr><th>Degré</th><th>Note</th><th>Intervalle</th><th>½ tons</th></tr>${rows}</table><p class="hint">Mineure, majeure : pour les secondes, tierces, sixtes et septièmes. Juste : pour la quarte et la quinte, qui deviennent diminuée ou augmentée si on les bouge d'un demi-ton.</p>`
+    +(tri.length?`<p><b>Triton :</b> ${tri.join(', ')}. Trois tons pile, l'intervalle le plus instable : il coupe l'octave en deux et veut se résoudre. C'est lui qui tire le V7 vers le I.</p>`:`<p><b>Pas de triton :</b> aucune paire de notes à trois tons d'écart, donc pas de tension interne forte.</p>`);
+}
+function wireRuler(){ document.querySelectorAll('.ruler .r-note').forEach(g=>{ const play=()=>pluck(+g.dataset.m,0,.55); g.addEventListener('click',play); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); play(); } }); }); }
 function notesRow(t, iv, lab, flats, blue){ return '<div class="notes">'+iv.map((i,k)=>{ const r=(blue&&blue.includes(lab[k]))?'blue':role(lab[k]); const cls=r==='r1'?'d1':r==='r3'?'d3':r==='r5'?'d5':r==='r7'?'d7':r==='blue'?'dblue':''; return `<div class="note ${cls}"><b>${spell(t,lab[k],flats)}</b><span>${lab[k]}</span></div>`; }).join('')+'</div>'; }
 const SNAME=s=>s===0?'6 (et 1)':String(6-s);
 function groupText(T){
@@ -615,7 +675,8 @@ function explainGammes(){
   const pen=pentaOf(t,sc.iv);
   let h=`<h2>${sc.name} en ${tn}</h2>`;
   h+=notesRow(t,sc.iv,sc.lab,fl,sc.blue);
-  h+=`<p class="formula">${FORMULA[S.scale]||stepsText(sc.iv)}</p>`;
+  if(FORMULA[S.scale]) h+=`<p class="formula">${FORMULA[S.scale]}</p>`;
+  h+=scaleRuler(t,sc,fl)+scaleTheory(t,sc);
   if(sc.blue) h+=`<p><b>La blue note</b> (en bleu) : ${spell(t,sc.blue[0],fl)}, le ${sc.blue[0]}. C'est une note de passage : glisse-la ou tire-la vers la note voisine, ne finis pas ta phrase dessus.</p>`;
   if(sc.mode && sc.mode.n>1){ const pt=mod(t-sc.mode.off,12); h+=`<p>${sc.mode.n}e mode de la gamme ${MODE_OF[sc.mode.of]} de ${nm(pt,flatsFor(pt,sc.mode.of!=='maj'))} : mêmes notes, mais ${tn} devient le centre.</p>`; }
   if(['pmin','pmaj','min','maj'].includes(S.scale)){ const minor=sc.minor; const relT=minor?mod(t+3,12):mod(t-3,12); const relName=nm(relT,flatsFor(relT,!minor)); const pent=sc.iv.length===5; const relScale=minor?(pent?'penta majeure':'majeure'):(pent?'penta mineure':'mineure'); h+=`<p>La ${sc.short} en ${tn} et la ${relScale} en ${relName} ont exactement les mêmes notes. Mêmes dessins sur le manche, seule la tonique change de place.</p>`; }
@@ -644,7 +705,7 @@ function explainGammes(){
 }
 function sideGammes(){
   const sc=SCALES[S.scale];
-  let h='<h3>Couleur</h3><p>'+sc.col+'</p><h3>Comment travailler cet écran</h3>';
+  let h='<h3>Couleur</h3><p>'+sc.col+'</p>'+intervalTable(S.t,sc,curFlats())+'<h3>Comment travailler cet écran</h3>';
   if(S.view==='pos') h+="<p>Joue la position en montant puis en descendant, en nommant le degré à chaque tonique. Ensuite improvise uniquement dedans, en finissant chaque phrase sur une note rouge. Avance position par position avec ◀ ▶.</p>";
   else if(S.view==='shape') h+="<p>Choisis un rectangle, joue-le, puis enchaîne sur la pile voisine (au-dessus ou en dessous). Tu n'as plus cinq boîtes à retenir, seulement deux dessins qui se répètent.</p>";
   else if(S.view==='diag') h+="<p>Pars de la tonique en corde 6, monte la diagonale et regarde dans quelle position tu arrives (repasse en Positions pour vérifier). Le but : voir un seul manche, pas des boîtes séparées.</p>";
@@ -758,6 +819,7 @@ function renderLegend(){
   if(S.tab==='gammes'&&SCALES[S.scale].blue) h+=`<span><i style="background:#3d7bf2"></i>blue note</span>`;
   if(S.tab==='gammes'&&['♭5','♯5'].some(x=>SCALES[S.scale].lab.includes(x)&&!(SCALES[S.scale].blue||[]).includes(x))) h+=`<span><i style="background:#8b7bd8"></i>♭5 ou ♯5</span>`;
   if(S.tab==='gammes'&&SCALES[S.scale].iv.length>5&&pentaOf(S.t,SCALES[S.scale].iv)&&S.view==='pos'&&S.markExtra) h+=`<span><i class="ring"></i>ajoutée à la penta</span>`;
+  if(S.tab==='gammes'&&S.view==='one') h+=`<span><i class="pill">T</i>ton, 2 cases</span><span><i class="pill half">½</i>demi-ton, 1 case</span>`;
   if(S.tab==='gammes'&&segsShown) h+=`<span><i class="bar" style="background:#e5683e"></i>rectangle</span><span><i class="bar" style="background:#8197d6"></i>pile</span><span><i class="bar dash"></i>décalage entre Sol et Si</span>`;
   if(S.tab==='grille') h+=`<span><i style="background:none;border:2.5px solid var(--r1)"></i>note d'accord hors position</span>`;
   if(S.tab==='grille'&&gridInfo.ch&&gridInfo.ch.q==='dim') h+=`<span><i style="background:#8b7bd8"></i>♭5</span>`;
@@ -796,7 +858,7 @@ function render(){
   renderKeys(); renderCtx(); renderDisp(); renderStatus(); renderLegend(); renderRef();
   document.getElementById('keys').parentElement.style.display=(S.tab==='apprendre'&&['ana','ent','enc'].includes(S.ch))?'none':'';
   const ex=document.getElementById('explain'), sd=document.getElementById('side');
-  if(S.tab==='gammes'){ ex.innerHTML=explainGammes(); sd.innerHTML=sideGammes(); }
+  if(S.tab==='gammes'){ ex.innerHTML=explainGammes(); sd.innerHTML=sideGammes(); wireRuler(); }
   else if(S.tab==='barres'){ ex.innerHTML=explainBarres(); sd.innerHTML=sideBarres(); }
   else if(S.tab==='triades'){ ex.innerHTML=S.triView==='six'?explainSixtes():fromScale()?explainScaleTriades():S.triView==='both'?explainTriades()+bothNote():explainTriades(); sd.innerHTML=S.triView==='tri'?sideTriades():sideSixtes(); }
   else if(S.tab==='caged'){ ex.innerHTML=explainCaged(); sd.innerHTML=sideCaged(); }

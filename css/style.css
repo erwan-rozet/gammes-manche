@@ -125,3 +125,25 @@ table.ref th{color:var(--muted); font-weight:600}
 .legal dd{margin:0; color:var(--muted)}
 @media (max-width:520px){ .legal dl{grid-template-columns:1fr; gap:0} .legal dd{margin-bottom:6px} }
 .noscript{max-width:1180px; margin:0 auto 40px; padding:0 20px; font-weight:600}
+
+/* Règle des écarts d'une gamme (onglet Gammes) */
+.ruler{width:100%; max-width:556px; height:auto; display:block}
+.ruler .r-line{stroke:var(--line); stroke-width:2}
+.ruler .r-slot{fill:var(--muted); opacity:.45}
+.ruler .r-dot{stroke:rgba(0,0,0,.3); stroke-width:1}
+.ruler .r-oct .r-dot{opacity:.55}
+.ruler .r-note{cursor:pointer}
+.ruler .r-note:hover .r-dot, .ruler .r-note:focus-visible .r-dot{stroke:var(--ink); stroke-width:2}
+.ruler .r-note:focus{outline:none}
+.ruler .r-lab{font:600 11px var(--font-mono); text-anchor:middle; pointer-events:none}
+.ruler .r-name{font:500 11px var(--font-body); text-anchor:middle; fill:var(--muted)}
+.ruler .r-ghost{fill:none; stroke:var(--muted); stroke-width:1.2; stroke-dasharray:3 3}
+.ruler .r-ghost-t{font:600 10px var(--font-mono); text-anchor:middle; fill:var(--muted)}
+.ruler .r-arrow{fill:none; stroke:var(--muted); stroke-width:1.4}
+.ruler .r-arrowhead{fill:var(--muted)}
+.ruler .r-step{fill:none; stroke:var(--muted); stroke-width:1.4}
+.ruler .r-step.half{stroke:var(--accent); stroke-width:2.2}
+.ruler .r-step-t{font:700 12px var(--font-mono); text-anchor:middle; fill:var(--muted)}
+.ruler .r-step-t.half{fill:var(--accent)}
+.legend i.pill{width:auto; height:auto; border-radius:7px; padding:0 5px; font:700 10.5px/14px var(--font-mono); font-style:normal; color:#1c140e; background:#f3ead6; border:1px solid #1c140e}
+.legend i.pill.half{background:#ffd35c}
