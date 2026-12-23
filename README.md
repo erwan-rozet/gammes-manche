@@ -2,7 +2,7 @@
 
 Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation avec métronome.
 
-Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, polices auto-hébergées (aucun appel à un service tiers), son généré dans le navigateur.
+Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, polices auto-hébergées (aucun appel à un service tiers), vraies notes de guitare enregistrées, servies par le site.
 
 ## Structure
 
@@ -13,6 +13,7 @@ css/style.css       styles
 js/app.js           logique, dessin du manche, son
 js/theme.js         bouton thème clair / sombre (choix mémorisé dans le navigateur)
 fonts.css, fonts/   polices Bricolage Grotesque, IBM Plex Sans et Mono (licence SIL OFL)
+sons/               notes de guitare en MP3 : classique/<corde>-<case>.mp3 (0 = Mi grave), acier et electrique/<note MIDI><prise a ou b>.mp3
 favicon.svg, favicon.ico, apple-touch-icon.png
 og.jpg              image d'aperçu de partage (1200 x 630)
 vercel.json         en-têtes de sécurité (CSP), cache
@@ -42,6 +43,10 @@ Après un changement de `css/style.css` ou `js/theme.js`, incrémenter le `?v=` 
 python3 -m http.server 8000
 node outils/og_image.js
 ```
+
+## Sons de guitare
+
+Prises sans mention obligatoire : University of Iowa Musical Instrument Samples (classique, une prise par corde et par case, libre sans restriction), Black And Green Guitars de Karoryfer (électrique, une prise par demi-ton, CC0), Shinyguitar de Karoryfer (acier, CC0). Chaque note est débarrassée du grondement grave, accordée, équilibrée en volume et en brillance d'une case à l'autre puis encodée en MP3 mono 96 kbit/s. À la lecture, chaque corde ne joue qu'une note à la fois. Les fichiers sont mis en cache un an : pour en remplacer un, changer son nom ou celui du dossier.
 
 ## Changer de domaine
 
