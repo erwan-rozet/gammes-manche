@@ -8,7 +8,7 @@
   const current=()=>root.dataset.theme||(mq&&mq.matches?'dark':'light');
   function paint(b){
     const dark=current()==='dark';
-    b.textContent=dark?'☀ Clair':'☾ Sombre';
+    b.textContent=dark?'Thème sombre':'Thème clair'; b.classList.toggle('lit',!dark); // le voyant s'allume en clair
     b.setAttribute('aria-label',dark?'Passer en thème clair':'Passer en thème sombre');
   }
   document.addEventListener('DOMContentLoaded',()=>{

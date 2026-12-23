@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comprendre le manche de la guitare</title>
 <meta name="description" content="Outil interactif pour comprendre le manche de la guitare : intervalles, gammes et modes, barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation.">
-<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e6e6e3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Comprendre le manche de la guitare">
@@ -21,37 +21,60 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="css/style.css?v=9">
-<script src="js/theme.js?v=2"></script>
+<link rel="preload" href="fonts/barlow-semi-condensed-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=12">
+<script src="js/theme.js?v=3"></script>
 </head>
 <body>
+<svg width="0" height="0" class="amp-defs" aria-hidden="true"><defs>
+  <linearGradient id="amp-ecrou" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#9ea2a5"/><stop offset="1" stop-color="#dfe2e3"/></linearGradient>
+  <radialGradient id="amp-chrome" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#a9adb0"/><stop offset="1" stop-color="#5b5f62"/></radialGradient>
+  <radialGradient id="amp-joyau-r" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#ffe0c8"/><stop offset=".38" stop-color="#ff4a26"/><stop offset="1" stop-color="#a80d05"/></radialGradient>
+  <radialGradient id="amp-joyau-r0" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#8e3a30"/><stop offset=".38" stop-color="#5b1410"/><stop offset="1" stop-color="#260504"/></radialGradient>
+  <radialGradient id="amp-joyau-a" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#fff3cf"/><stop offset=".38" stop-color="#ffb12e"/><stop offset="1" stop-color="#b05c00"/></radialGradient>
+  <radialGradient id="amp-joyau-a0" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#8a6430"/><stop offset=".38" stop-color="#553610"/><stop offset="1" stop-color="#241503"/></radialGradient>
+  <radialGradient id="amp-joyau-v" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#e4ffe6"/><stop offset=".38" stop-color="#38e36c"/><stop offset="1" stop-color="#067a2b"/></radialGradient>
+  <radialGradient id="amp-joyau-v0" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#2f7045"/><stop offset=".38" stop-color="#12401f"/><stop offset="1" stop-color="#041a0a"/></radialGradient>
+  <radialGradient id="amp-joyau-n" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#666"/><stop offset=".38" stop-color="#333"/><stop offset="1" stop-color="#111"/></radialGradient>
+  <radialGradient id="amp-joyau-n0" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#4b4b4b"/><stop offset=".38" stop-color="#262626"/><stop offset="1" stop-color="#0d0d0d"/></radialGradient>
+  <radialGradient id="amp-halo-r"><stop offset=".4" stop-color="#ff5a2a" stop-opacity=".7"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="amp-halo-a"><stop offset=".4" stop-color="#ffb12e" stop-opacity=".7"/><stop offset="1" stop-color="#ffb12e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="amp-halo-v"><stop offset=".4" stop-color="#3dff7c" stop-opacity=".7"/><stop offset="1" stop-color="#3dff7c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="amp-halo-n"><stop offset=".4" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="amp-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1206"/><stop offset=".5" stop-color="#0e0803"/><stop offset="1" stop-color="#160d04"/></linearGradient>
+  <radialGradient id="amp-cadran" cx=".5" cy=".95" r="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".55" stop-color="#fbdf97"/><stop offset="1" stop-color="#dc9f45"/></radialGradient>
+  <radialGradient id="amp-cadran0" cx=".5" cy=".95" r="1"><stop offset="0" stop-color="#cfc3a3"/><stop offset=".55" stop-color="#b7a67c"/><stop offset="1" stop-color="#8b7748"/></radialGradient>
+  <filter id="amp-ombre" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.4"/></filter>
+</defs></svg>
 <div class="wrap">
-  <header>
-    <div class="head-top"><h1>Comprendre le manche de la guitare</h1><button type="button" class="btn theme-btn" id="themeBtn">☾ Sombre</button></div>
-  </header>
+  <div class="amp">
+    <header class="amp-top"><h1>Comprendre le manche de la guitare</h1><button type="button" class="lamp" id="themeBtn">Thème sombre</button></header>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab" role="tab" id="tab-apprendre" data-tab="apprendre">Apprendre</button>
-    <button class="tab" role="tab" id="tab-gammes" data-tab="gammes">Gammes</button>
-    <button class="tab" role="tab" id="tab-barres" data-tab="barres">Barrés</button>
-    <button class="tab" role="tab" id="tab-triades" data-tab="triades">Triades et sixtes</button>
-    <button class="tab" role="tab" id="tab-paires" data-tab="paires">Paires de cordes</button>
-    <button class="tab" role="tab" id="tab-caged" data-tab="caged">CAGED</button>
-    <button class="tab" role="tab" id="tab-grille" data-tab="grille">Improviser sur une grille</button>
-  </nav>
+    <section class="plate settings" aria-label="Réglages">
+      <div class="plate-top">
+        <nav class="tabs" role="tablist" aria-label="Sections">
+          <button class="tab" role="tab" id="tab-apprendre" data-tab="apprendre">Apprendre</button>
+          <button class="tab" role="tab" id="tab-gammes" data-tab="gammes">Gammes</button>
+          <button class="tab" role="tab" id="tab-barres" data-tab="barres">Barrés</button>
+          <button class="tab" role="tab" id="tab-triades" data-tab="triades">Triades et sixtes</button>
+          <button class="tab" role="tab" id="tab-paires" data-tab="paires">Paires de cordes</button>
+          <button class="tab" role="tab" id="tab-caged" data-tab="caged">CAGED</button>
+          <button class="tab" role="tab" id="tab-grille" data-tab="grille">Improviser sur une grille</button>
+          <button class="tab" role="tab" id="tab-outils" data-tab="outils">Métronome et accordeur</button>
+        </nav>
+      </div>
+      <div class="rack"><div id="keys"></div><div id="ctx"></div></div>
+      <div class="rack rack-low" id="disp"></div>
+      <div class="tools" id="tools"><div class="tool" id="met" role="region" aria-label="Métronome"></div><div class="tool" id="tuner" role="region" aria-label="Accordeur"></div></div>
+    </section>
 
-  <section class="panel settings" aria-label="Réglages">
-    <div class="ctl"><span class="lab">Tonique</span><div class="seg keys" id="keys"></div></div>
-    <div class="fields" id="ctx"></div>
-    <div class="row" id="disp"></div>
-  </section>
+    <div class="status-row"><div class="status" id="status"></div><button type="button" class="btn met-mini" id="metMini" hidden></button></div>
+    <div class="grill"><div class="board-wrap" id="boardWrap"><svg id="board" role="img" aria-label="Manche de guitare"></svg></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
 
-  <div class="status" id="status"></div>
-  <div class="board-wrap" id="boardWrap"><svg id="board" role="img" aria-label="Manche de guitare"></svg></div>
-  <div class="legend" id="legend"></div>
-
+  <div class="neck-only">
   <div class="grid2">
     <section class="panel explain" id="explain" aria-live="polite"></section>
     <section class="panel explain" id="side"></section>
@@ -66,11 +89,12 @@
     <div class="card"><h3>Pourquoi la penta marche partout</h3><p>Elle n'a aucun demi-ton : aucune note ne frotte vraiment sur les accords de la tonalité. La gamme complète ajoute deux notes plus colorées, à poser avec intention.</p></div>
   </div>
 </div>
+</div>
 
 <footer class="site-foot">
   <p><a href="mentions-legales.html">Mentions légales</a></p>
 </footer>
 <noscript><p class="noscript">Cet outil a besoin de JavaScript pour dessiner le manche.</p></noscript>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

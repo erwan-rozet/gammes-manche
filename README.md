@@ -1,6 +1,6 @@
 # Comprendre le manche de la guitare
 
-Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation avec métronome.
+Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation, métronome et accordeur (micro ou à l'oreille).
 
 Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, polices auto-hébergées (aucun appel à un service tiers), vraies notes de guitare enregistrées, servies par le site.
 
@@ -12,11 +12,13 @@ mentions-legales.html   mentions légales
 css/style.css       styles
 js/app.js           logique, dessin du manche, son
 js/theme.js         bouton thème clair / sombre (choix mémorisé dans le navigateur)
-fonts.css, fonts/   polices Bricolage Grotesque, IBM Plex Sans et Mono (licence SIL OFL)
+fonts.css, fonts/   police Barlow (licence SIL OFL)
 sons/               notes de guitare en MP3 : classique/<corde>-<case>.mp3 (0 = Mi grave), acier et electrique/<note MIDI><prise a ou b>.mp3
+sons/clic/          percussions du métronome en WAV (domaine public, CC0), attaque calée à moins de 2 ms du début
+img/                matières de la façade d'ampli (vinyle, métal brossé, toile), pièces rendues en 3D (potard, pédale, prises, leviers, bouton de corde), vis et voyants
 favicon.svg, favicon.ico, apple-touch-icon.png
 og.jpg              image d'aperçu de partage (1200 x 630)
-vercel.json         en-têtes de sécurité (CSP), cache
+vercel.json         en-têtes de sécurité (CSP, micro réservé au site), cache
 .vercelignore       fichiers du dépôt non publiés (outils, README)
 outils/og_image.js          régénère og.jpg depuis le site
 ```
@@ -33,7 +35,7 @@ puis ouvrir http://localhost:8000.
 
 Les fichiers du dépôt sont la seule source : modifier directement `index.html`, `css/style.css`, `js/app.js`, `mentions-legales.html`.
 
-Après un changement de `css/style.css` ou `js/theme.js`, incrémenter le `?v=` de leur lien dans `index.html` et `mentions-legales.html`, sinon les navigateurs peuvent garder l'ancienne version en cache.
+Après un changement de `css/style.css`, `fonts.css`, `js/app.js` ou `js/theme.js`, incrémenter le `?v=` de leur lien dans `index.html` et `mentions-legales.html`, sinon les navigateurs peuvent garder l'ancienne version en cache.
 
 ## Image d'aperçu de partage
 

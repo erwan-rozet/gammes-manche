@@ -34,11 +34,11 @@ await p.evaluate(()=>{
   const st=document.createElement('style');st.textContent=`
   html,body{margin:0;background:var(--bg)}
   #og{width:1200px;height:630px;box-sizing:border-box;padding:68px 60px 0;display:flex;flex-direction:column;overflow:hidden}
-  .og-title{font-family:'Bricolage Grotesque';font-weight:700;font-size:66px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
-  .og-sub{font-family:'IBM Plex Sans';font-size:25px;line-height:1.35;color:var(--muted);margin-top:16px;white-space:nowrap}
+  .og-title{font-family:'Barlow Semi Condensed';font-weight:600;font-size:66px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+  .og-sub{font-family:'Barlow';font-size:25px;line-height:1.35;color:var(--muted);margin-top:16px;white-space:nowrap}
   .og-row{display:flex;align-items:center;gap:32px;margin-top:40px}
   #og .board-wrap{margin:0;overflow:hidden;flex:none;padding:12px 10px 4px;box-sizing:border-box}
-  .og-leg{display:flex;flex-direction:column;gap:18px;font-family:'IBM Plex Sans';font-weight:500;font-size:22px;color:var(--ink)}
+  .og-leg{display:flex;flex-direction:column;gap:18px;font-family:'Barlow Semi Condensed';font-weight:500;font-size:22px;color:var(--ink)}
   .og-leg span{white-space:nowrap;display:flex;align-items:center;gap:10px}
   .og-leg i{width:20px;height:20px;border-radius:50%;display:inline-block}
   `;document.head.appendChild(st);
