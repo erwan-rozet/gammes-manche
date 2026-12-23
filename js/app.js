@@ -1609,9 +1609,17 @@ function loadClicks(){
   clicksLoading.catch(()=>{ clicksLoading=null; }); return clicksLoading;
 }
 let clickOut=null, clickLive=[];
+// Volume du clic, puis écrêtage doux : droit jusqu'à .7, arrondi ensuite sans jamais dépasser 1 (entrée divisée par 4, la courbe la rétablit)
+const clickGain=()=>Math.pow(M.vol/100,1.6)*3.2/4;
+const softClip=x=>{ const a=Math.abs(x); return a<=.7?x:Math.sign(x)*(.7+.3*Math.tanh((a-.7)/.3)); };
+function clickBus(){
+  const g=AC.createGain(), ws=AC.createWaveShaper(), n=4097, c=new Float32Array(n);
+  for(let i=0;i<n;i++) c[i]=softClip((i/(n-1)*2-1)*4);
+  ws.curve=c; g.connect(ws); ws.connect(AC.destination); return g;
+}
 // force : 2 accent, 1 temps normal, 0 subdivision
 function clickAt(t,force){
-  if(!clickOut){ clickOut=AC.createGain(); clickOut.connect(AC.destination); } clickOut.gain.value=Math.pow(M.vol/100,1.6)*1.6;
+  if(!clickOut) clickOut=clickBus(); clickOut.gain.value=clickGain();
   const k=CLICKS[M.son][0], b=clicks[k+(force===2?'fort':'doux')], g=AC.createGain(), lvl=[.32,.68,1][force]; g.connect(clickOut); let src;
   if(b){ src=AC.createBufferSource(); src.buffer=b; src.playbackRate.value=force===2?1.12:force?1:.94; g.gain.value=lvl; src.connect(g); src.start(t); }
   else { src=AC.createOscillator(); src.frequency.value=[900,1100,1650][force]; g.gain.setValueAtTime(lvl*.35,t); g.gain.exponentialRampToValueAtTime(.0001,t+.05); src.connect(g); src.start(t); src.stop(t+.06); }
@@ -1719,7 +1727,7 @@ function metPanel(box){
   UI.play=()=>{ pl.t.textContent=M.run?'Pause':'Jouer'; pl.g.setAttribute('aria-label',M.run?'Pause':'Jouer'); led.setAttribute('fill',M.run?(M.beat===0?'#ff5a30':'#b32a10'):'#39362f'); };
   const knobT=contDial('Tempo','tempo',1.3,30,260,()=>M.bpm,setBpm), minus=btn('−',()=>setBpm(M.bpm-1)), plus=btn('+',()=>setBpm(M.bpm+1)); minus.setAttribute('aria-label','Tempo moins 1'); plus.setAttribute('aria-label','Tempo plus 1'); knobT.body.insertBefore(minus,knobT.body.children[0]); knobT.body.appendChild(plus); UI.tempo=knobT.show;
   if(small){ const j=btn('Aller à l\'accordeur',()=>byIdM('tuner').scrollIntoView({behavior:calm()?'auto':'smooth'})); j.className+=' tool-jump'; box.appendChild(j); }
-  const vol=contDial('Volume','volume',1,0,100,()=>M.vol,v=>{ M.vol=v; if(clickOut) clickOut.gain.value=Math.pow(v/100,1.6)*1.6; keepTools(); });
+  const vol=contDial('Volume','volume',1,0,100,()=>M.vol,v=>{ M.vol=v; if(clickOut) clickOut.gain.value=clickGain(); keepTools(); });
   box.appendChild(d); box.appendChild(L); const mid=document.createElement('div'); mid.className='tool-row'; [knobT,F,vol].forEach(x=>mid.appendChild(x)); box.appendChild(mid);
   const re=p=>{ Object.assign(M,p); keepTools(); renderTools(); }, low=document.createElement('div'); low.className='tool-row tool-low';
   low.appendChild(seg('Mesure',SIGS.map((x,i)=>[i,x[0]]),M.sig,i=>re({sig:i,acc:accOf(i)})));
