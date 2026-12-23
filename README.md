@@ -1,6 +1,6 @@
 # Comprendre le manche de la guitare
 
-Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, CAGED, analyse de grille et improvisation avec métronome.
+Outil interactif pour apprendre le manche de la guitare : intervalles, octaves, construction des accords, gammes et modes (positions, rectangles et piles, diagonales), barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation avec métronome.
 
 Site statique, sans build ni dépendance : HTML, CSS et JavaScript vanilla, polices auto-hébergées (aucun appel à un service tiers), son généré dans le navigateur.
 

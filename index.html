@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comprendre le manche de la guitare</title>
-<meta name="description" content="Outil interactif pour comprendre le manche de la guitare : intervalles, gammes et modes, barrés, triades et sixtes, CAGED, analyse de grille et improvisation.">
+<meta name="description" content="Outil interactif pour comprendre le manche de la guitare : intervalles, gammes et modes, barrés, triades et sixtes, arpèges par paires de cordes, CAGED, analyse de grille et improvisation.">
 <meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
@@ -23,14 +23,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=9">
 <script src="js/theme.js?v=2"></script>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="head-top"><h1>Comprendre le manche de la guitare</h1><button type="button" class="btn theme-btn" id="themeBtn">☾ Sombre</button></div>
-    <p class="lede">Gammes, accords, triades, CAGED, impro : tout se lit sur le même manche. Choisis une tonalité, chaque note prend la couleur de son rôle (tonique en rouge, tierce en ambre, quinte en vert, septième en rose) et sonne quand tu cliques dessus.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -38,13 +37,14 @@
     <button class="tab" role="tab" id="tab-gammes" data-tab="gammes">Gammes</button>
     <button class="tab" role="tab" id="tab-barres" data-tab="barres">Barrés</button>
     <button class="tab" role="tab" id="tab-triades" data-tab="triades">Triades et sixtes</button>
+    <button class="tab" role="tab" id="tab-paires" data-tab="paires">Paires de cordes</button>
     <button class="tab" role="tab" id="tab-caged" data-tab="caged">CAGED</button>
     <button class="tab" role="tab" id="tab-grille" data-tab="grille">Improviser sur une grille</button>
   </nav>
 
-  <section class="panel" aria-label="Réglages">
+  <section class="panel settings" aria-label="Réglages">
     <div class="ctl"><span class="lab">Tonique</span><div class="seg keys" id="keys"></div></div>
-    <div class="row" id="ctx"></div>
+    <div class="fields" id="ctx"></div>
     <div class="row" id="disp"></div>
   </section>
 
@@ -59,7 +59,7 @@
 
   <h2>Repères</h2>
   <div class="cards">
-    <div class="card"><h3>Lire ce manche</h3><p>Il se lit comme une tablature : la corde aiguë (Mi, corde 1) en haut, la grave (Mi, corde 6) en bas. Tu peux inverser l'affichage dans les réglages. Les cases vont de 0 (corde à vide) à 24.</p></div>
+    <div class="card"><h3>Lire ce manche</h3><p>Il se lit comme une tablature : la corde aiguë (Mi, corde 1) en haut, la grave (Mi, corde 6) en bas. Tu peux inverser l'affichage dans les réglages. Les cases vont de 0 (corde à vide) à 24. Clique sur une note pour l'entendre.</p></div>
     <div class="card"><h3>Une méthode en trois temps</h3><ol><li>Penta mineure, position 1, jusqu'à la jouer sans regarder.</li><li>Les autres positions, puis les diagonales pour passer de l'une à l'autre.</li><li>Sur une grille, viser les notes de l'accord en cours, surtout sa tierce.</li></ol></div>
     <div class="card"><h3>Trouver la tonique d'un barré</h3><p>Forme de Mi : la tonique est sur la corde 6. Forme de La : sur la corde 5. Retiens ces cases et tu places n'importe quel accord.</p>
       <table class="ref" id="refTable"></table></div>

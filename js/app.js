@@ -36,7 +36,9 @@ const CHORDQ={
   M:{iv:[0,4,7], lab:['1','3','5'], suf:'', fr:'majeur'},
   m:{iv:[0,3,7], lab:['1','♭3','5'], suf:'m', fr:'mineur'},
   dim:{iv:[0,3,6], lab:['1','♭3','♭5'], suf:'°', fr:'diminué'},
-  aug:{iv:[0,4,8], lab:['1','3','♯5'], suf:'+', fr:'augmenté'}
+  aug:{iv:[0,4,8], lab:['1','3','♯5'], suf:'+', fr:'augmenté'},
+  sus4:{iv:[0,5,7], lab:['1','4','5'], suf:'sus4', fr:'sus4'},
+  sus2:{iv:[0,2,7], lab:['1','2','5'], suf:'sus2', fr:'sus2'}
 };
 const HARMO={
   maj:{q:['M','m','m','M','M','m','dim'], rom:['I','ii','iii','IV','V','vi','vii°'], iv:SCALES.maj.iv},
@@ -79,6 +81,7 @@ function curMinor(){
   if(S.tab==='barres') return S.cq==='m';
   if(S.tab==='triades') return fromScale()?S.sixKey==='min':(S.triQ==='m'||S.triQ==='dim');
   if(S.tab==='caged') return S.cgQ==='m';
+  if(S.tab==='paires') return laneMinor();
   if(S.tab==='apprendre') return learnMinor();
   return S.keyMode==='min';
 }
@@ -129,7 +132,7 @@ function boxNotes(t, scaleKey, k){
     const pc=mod(m,12); if(!allPcs.has(pc)||pen.pcs.has(pc)) continue;
     let placed=null;
     for(let s=0;s<6;s++){ if(m>per[s][0]&&m<per[s][1]) placed={s,f:m-OPEN[s]}; }
-    if(!placed){ for(let s=0;s<5;s++){ if(m>per[s][1]&&m<per[s+1][0]){ const a={s,f:m-OPEN[s]}, b={s:s+1,f:m-OPEN[s+1]}; placed=dist(a.f)<dist(b.f)?a:b; } } }
+    if(!placed){ for(let s=0;s<5;s++){ if(m>per[s][1]&&m<per[s+1][0]){ const a={s,f:m-OPEN[s]}, b={s:s+1,f:m-OPEN[s+1]}; placed=dist(a.f)<dist(b.f)?a:b; if(placed===b&&b.f<0) placed={...a,hi:b}; } } } // hi : case d'avant le sillet, rejouable une octave plus haut
     if(!placed){ if(m<per[0][0]){ const f=m-OPEN[0]; if(f>=lo) placed={s:0,f}; } else if(m>per[5][1]){ const f=m-OPEN[5]; if(f<=hi) placed={s:5,f}; } }
     if(placed&&placed.f>=0) out.push({...placed,m,extra:true});
   }
@@ -168,7 +171,7 @@ function shapeSegs(notes){
 }
 function octaveVariants(notes){
   const mx=Math.max(...notes.map(n=>n.f)), mn=Math.min(...notes.map(n=>n.f)); const out=[notes];
-  if(mx+12<=FRETS) out.push(notes.map(n=>({...n,f:n.f+12,copy:true})));
+  if(mx+12<=FRETS) out.push(notes.map(n=>({...n,...(n.hi||{}),f:(n.hi||n).f+12,copy:true})));
   if(mn-12>=0) out.push(notes.map(n=>({...n,f:n.f-12,copy:true})));
   return out;
 }
@@ -299,7 +302,7 @@ function woodTexture(W,H){
 }
 
 let boardHas7=false;
-function drawBoard(dots, bars, muted, refs, links, tags, segs, gb){
+function drawBoard(dots, bars, muted, refs, links, tags, segs, gb, bands){
   boardHas7=dots.some(d=>d.role==='r7');
   links=links||[]; tags=tags||[]; segs=segs||[];
   const HEIGHT=TOP+BH+(tags.length?(tags.some(t=>t.row)?76:62):44);
@@ -323,6 +326,11 @@ function drawBoard(dots, bars, muted, refs, links, tags, segs, gb){
   // filets de bord
   el('rect',{x:NUT,y:y0-3,width:bw,height:3,fill:'url(#bind)'},svg); el('rect',{x:NUT,y:y1,width:bw,height:3,fill:'url(#bind)'},svg);
   el('rect',{x:NUT,y:y1+3,width:bw,height:1.5,fill:'#000',opacity:.5},svg);
+  // voies : une teinte par paire de cordes, séparées par un filet, avec un repère vif contre le sillet
+  if(bands) bands.forEach((c,l)=>{ const y=Math.min(strY(2*l),strY(2*l+1))-GAP/2, a=Math.max(y+1.5,y0), z=Math.min(y+2*GAP-1.5,y1);
+    el('rect',{x:NUT,y:a,width:bw,height:z-a,fill:c,opacity:.74},svg);
+    [a,z-1.5].forEach(v=>el('rect',{x:NUT,y:v,width:bw,height:1.5,fill:LANE_COL[l],opacity:.75},svg));
+    el('rect',{x:NUT+3,y:a,width:7,height:z-a,fill:LANE_COL[l]},svg); });
   // repères de touche en nacre
   const inl=(cx,cy)=>{ el('circle',{cx,cy:cy+.8,r:7.4,fill:'#000',opacity:.35,filter:'url(#sblur)'},svg); el('circle',{cx,cy,r:7,fill:'url(#pearl)'},svg); el('circle',{cx,cy,r:7,fill:'none',stroke:'#1c1008','stroke-opacity':.6,'stroke-width':.7},svg); };
   [3,5,7,9,15,17,19,21].forEach(f=>inl(dotX(f),TOP+BH/2));
@@ -351,7 +359,7 @@ function drawBoard(dots, bars, muted, refs, links, tags, segs, gb){
     el('rect',{x:dotX(b.f)-13,y:top,width:26,height:h,rx:13,fill:'#f3ead6',opacity:.18,stroke:'#f3ead6','stroke-opacity':.55,'stroke-width':1.5},svg); });
   if(gb) el('line',{x1:NUT,x2:FX[FRETS],y1:strY(3.5),y2:strY(3.5),stroke:'#ff5a46','stroke-width':2,'stroke-dasharray':'9 7',opacity:.9},svg);
   segs.forEach(g=>el('line',{x1:dotX(g.a.f),y1:strY(g.a.s),x2:dotX(g.b.f),y2:strY(g.b.s),stroke:g.type==='R'?'#e5683e':'#8197d6','stroke-width':7,'stroke-linecap':'round',opacity:g.copy?.6:.9},svg));
-  links.forEach(L=>{ el('polyline',{points:L.map(n=>dotX(n.f)+','+strY(n.s)).join(' '),fill:'none',stroke:'#f3ead6','stroke-opacity':.4,'stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},svg); });
+  links.forEach(L=>{ if(L.fill) el('polygon',{points:L.map(n=>dotX(n.f)+','+strY(n.s)).join(' '),fill:L.fill,'fill-opacity':.28,stroke:'none'},svg); el('polyline',{points:L.map(n=>dotX(n.f)+','+strY(n.s)).join(' '),fill:'none',stroke:L.color||'#f3ead6','stroke-opacity':L.opacity||.4,'stroke-width':L.width||6,'stroke-linecap':'round','stroke-linejoin':'round'},svg); });
   tags.forEach(t=>{ const tx=el('text',{x:t.x,y:y1+40+(t.row?14:0),'text-anchor':'middle','font-family':'IBM Plex Sans, sans-serif','font-size':10.5,'font-weight':600,fill:t.color||'#e9dcc4'},svg); tx.textContent=t.text; });
   muted.forEach(m=>{ const t=el('text',{x:NUT-26,y:strY(m.s)+5,'text-anchor':'middle','font-family':'IBM Plex Sans, sans-serif','font-size':15,'font-weight':600,fill:'#e0393e'},svg); t.textContent='×'; });
   // notes, faibles d'abord
@@ -526,8 +534,14 @@ function seg(label, opts, val, on, cls){
   const wrap=document.createElement('div'); wrap.className='ctl';
   if(label){ const l=document.createElement('span'); l.className='lab'; l.textContent=label; wrap.appendChild(l); }
   const g=document.createElement('div'); g.className='seg'+(cls?' '+cls:''); g.setAttribute('role','group'); if(label) g.setAttribute('aria-label',label);
-  opts.forEach(([v,txt])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=txt; b.setAttribute('aria-pressed',String(v===val)); b.addEventListener('click',()=>on(v)); g.appendChild(b); });
-  wrap.appendChild(g); return wrap;
+  // option [valeur, texte, précision] ; ['#', titre] ouvre un groupe nommé
+  let into=g, px=0;
+  opts.forEach(([v,txt,sub])=>{
+    if(v==='#'){ into=document.createElement('div'); into.className='seg-grp'; const c=document.createElement('span'); c.className='seg-cap'; c.textContent=txt; into.appendChild(c); g.appendChild(into); px+=txt.length*7+20; return; }
+    const b=document.createElement('button'); b.type='button'; b.textContent=txt; if(sub){ const m=document.createElement('small'); m.textContent=sub; b.appendChild(m); }
+    b.setAttribute('aria-pressed',String(v===val)); b.addEventListener('click',()=>on(v)); into.appendChild(b); px+=(txt.length+(sub?sub.length:0))*7.6+26; });
+  if(px>400) wrap.className+=' wide'; // trop long pour une demi-largeur
+  const body=document.createElement('div'); body.className='ctl-body'; body.appendChild(g); wrap.appendChild(body); wrap.body=body; return wrap;
 }
 function chk(label, val, on, id){ const l=document.createElement('label'); l.className='chk'; const i=document.createElement('input'); i.type='checkbox'; i.checked=val; i.id=id; i.addEventListener('change',()=>on(i.checked)); l.appendChild(i); l.appendChild(document.createTextNode(label)); return l; }
 function btn(label, on, primary){ const b=document.createElement('button'); b.type='button'; b.className='btn'+(primary?' primary':''); b.textContent=label; b.addEventListener('click',on); return b; }
@@ -551,7 +565,7 @@ function renderCtx(){
     const views=[['pos','Positions']]; if(hasP) views.push(['shape','Rectangles et piles']); views.push(['diag','Diagonales'],['pair','Deux cordes'],['one','Une corde'],['all','Manche entier']);
     c.appendChild(seg('Dessin',views,S.view,v=>set({view:v,pat:0})));
     const n=patternCount();
-    if(S.view==='pos'){ const g=seg('Position',[0,1,2,3,4].map(i=>[i,String(i+1)]),S.pat,v=>set({pat:v})); const prev=btn('◀',()=>set({pat:mod(S.pat-1,5)})), next=btn('▶',()=>set({pat:mod(S.pat+1,5)})); prev.setAttribute('aria-label','Position précédente'); next.setAttribute('aria-label','Position suivante'); g.insertBefore(prev,g.children[1]); g.appendChild(next); c.appendChild(g); }
+    if(S.view==='pos'){ const g=seg('Position',[0,1,2,3,4].map(i=>[i,String(i+1)]),S.pat,v=>set({pat:v})); const prev=btn('◀',()=>set({pat:mod(S.pat-1,5)})), next=btn('▶',()=>set({pat:mod(S.pat+1,5)})); prev.setAttribute('aria-label','Position précédente'); next.setAttribute('aria-label','Position suivante'); g.body.insertBefore(prev,g.body.children[0]); g.body.appendChild(next); c.appendChild(g); }
     else if(S.view==='diag'){ const opts=[]; for(let i=0;i<n;i++) opts.push([i,String(i+1)]); c.appendChild(seg('Diagonale',opts,S.pat,v=>set({pat:v}))); }
     else if(S.view==='shape') c.appendChild(seg('Afficher',[['both','Les deux'],['R','Rectangles'],['S','Piles']],S.shapeF,v=>set({shapeF:v})));
     else if(S.view==='pair') c.appendChild(seg('Cordes',[0,1,2,3,4].map(s=>[s,`${6-s} et ${5-s}`]),S.pairS,v=>set({pairS:v})));
@@ -559,6 +573,8 @@ function renderCtx(){
   } else if(S.tab==='barres'){
     c.appendChild(seg('Accord',[['M','Majeur'],['m','Mineur']],S.cq,v=>set({cq:v})));
     c.appendChild(seg('Forme',[['E','Forme de Mi (corde 6)'],['A','Forme de La (corde 5)'],['both','Les deux']],S.shape,v=>set({shape:v})));
+  } else if(S.tab==='paires'){
+    renderPairesCtx(c);
   } else if(S.tab==='caged'){
     c.appendChild(seg('Accord',[['M','Majeur'],['m','Mineur']],S.cgQ,v=>set({cgQ:v})));
     const order=cagedShapes(S.t,S.cgQ).filter((x,i,a)=>a.findIndex(y=>y.k===x.k)===i).map(x=>x.k);
@@ -583,7 +599,7 @@ function renderCtx(){
 function renderDisp(){
   const d=document.getElementById('disp'); d.innerHTML='';
   const opts=[['deg','Degrés'],['note','Notes']]; if(S.tab==='barres'||S.tab==='grille') opts.push(['finger','Doigts']); opts.push(['none','Rien']);
-  if(S.labels==='finger'&&S.tab==='gammes') S.labels='deg';
+  if(S.labels==='finger'&&(S.tab==='gammes'||S.tab==='paires')) S.labels='deg';
   d.appendChild(seg('Sur les notes',opts,S.labels,v=>set({labels:v})));
   d.appendChild(seg('Noms',[[true,'Do Ré Mi'],[false,'C D E']],S.sol,v=>set({sol:v})));
   if(S.tab==='gammes'){
@@ -597,9 +613,10 @@ function renderDisp(){
     d.appendChild(chk('Noms des notes cordes 6 et 5',S.refNames,v=>set({refNames:v}),'c-ref'));
   }
   if(S.tab==='triades') d.appendChild(chk(fromScale()?'Notes de la gamme sur tout le manche':"Notes de l'accord sur tout le manche",S.triFaint,v=>set({triFaint:v}),'c-tf'));
+  if(S.tab==='paires') d.appendChild(chk('Mêmes notes sur tout le manche',S.lnFaint,v=>set({lnFaint:v}),'c-lf'));
   if(S.tab==='grille') d.appendChild(chk('Barré le plus proche',S.showBarre,v=>set({showBarre:v}),'c-barre'));
   d.appendChild(chk('Corde grave en haut',S.lowTop,v=>set({lowTop:v}),'c-low'));
-  if(S.tab!=='grille'&&S.tab!=='apprendre') d.appendChild(btn(S.tab==='barres'||S.tab==='triades'||S.tab==='caged'?'▶ Gratter':'▶ Écouter',playPattern));
+  if(!['grille','apprendre','paires'].includes(S.tab)) d.appendChild(btn(S.tab==='barres'||S.tab==='triades'||S.tab==='caged'?'▶ Gratter':'▶ Écouter',playPattern,true));
 }
 
 /* ---------- Textes ---------- */
@@ -726,7 +743,7 @@ function explainBarres(){
   return h;
 }
 function sideBarres(){
-  return `<h3>Relier les deux formes</h3><p>La forme de La se trouve cinq cases au-dessus de la forme de Mi (ou sept en dessous). Avec les deux, tu joues n'importe quelle grille sans bouger de plus de deux ou trois cases.</p><p>Active « Notes de l'accord sur tout le manche » : les points pâles montrent que chaque barré n'est qu'un morceau d'un dessin qui couvre tout le manche. Les positions de gamme se construisent autour de ces mêmes toniques.</p>`;
+  return `<h3>Relier les deux formes</h3><p>Pour un même accord, la forme de La se trouve sept cases au-dessus de la forme de Mi (ou cinq en dessous). Avec les deux, tu joues n'importe quelle grille sans bouger de plus de deux ou trois cases.</p><p>Active « Notes de l'accord sur tout le manche » : les points pâles montrent que chaque barré n'est qu'un morceau d'un dessin qui couvre tout le manche. Les positions de gamme se construisent autour de ces mêmes toniques.</p>`;
 }
 function explainTriades(){
   const t=S.t, q=S.triQ, cq=CHORDQ[q], fl=curFlats(); const tn=nm(t,fl);
@@ -831,12 +848,14 @@ function renderLegend(){
   if(S.tab==='triades'&&S.triView!=='six'&&fromScale()) h+=`<span>I, ii, iii… : degré de l'accord dans la gamme, degrés comptés depuis sa fondamentale</span>`;
   if(S.tab==='triades'&&S.triView==='both') h+=`<span><i class="six-ring"></i>les deux notes de la sixte</span><span>6te M, 6te m : sixte majeure, mineure</span>`;
   if(S.tab==='triades'&&S.triView==='six') h+=`<span>6te M, 6te m : sixte majeure, mineure</span>`;
+  if(S.tab==='paires'){ if(S.lnMode==='arp'&&S.lnType==='m7b5') h+=`<span><i style="background:#8b7bd8"></i>♭5</span>`; if(S.lnMode==='rel') h+=`<span><i class="bar" style="background:#f3ead6;border:1px solid var(--line)"></i>${laneChord(laneInfo.groups[0],curFlats())}</span><span><i class="bar" style="background:#ffd35c"></i>${laneChord(laneInfo.groups[1],curFlats())}</span>`; h+=LANE_COL.map((c,l)=>`<span><i class="bar" style="background:${c};height:12px"></i>voie ${l+1}, cordes ${LANE_NAMES[l]}</span>`).join(''); }
   L.innerHTML=h;
 }
 function renderStatus(){
   const st=document.getElementById('status'); const fl=curFlats();
   if(S.tab==='gammes'){ const sc=SCALES[S.scale]; const v=({pos:`Position ${S.pat+1}`,diag:`Diagonale ${S.pat+1}`,shape:'Rectangles et piles',pair:`Cordes ${6-S.pairS} et ${5-S.pairS}`,one:`Corde ${6-S.oneS}`,all:'Manche entier'})[S.view]; st.innerHTML=`${sc.name} en ${nm(S.t,fl)}<small>${v}</small>`; }
   else if(S.tab==='apprendre'){ st.innerHTML=`${CHAPTERS.find(c=>c[0]===S.ch)[1].replace(/^\d+\. /,'')}<small>Apprendre, chapitre ${CHAPTERS.findIndex(c=>c[0]===S.ch)+1} sur ${CHAPTERS.length}</small>`; }
+  else if(S.tab==='paires'){ const T=LANE_T[S.lnType]; st.innerHTML=S.lnMode==='arp'?`${nm(S.t,fl)} ${T.fr}<small>par paires de cordes, départ sur ${T.lab[S.lnK]}</small>`:`${laneInfo.groups.filter((g,i)=>S.lnMode==='chain'||i<2).map(g=>laneChord(g,fl)).join(S.lnMode==='chain'?', ':' et ')}<small>par paires de cordes, ${S.lnMode==='chain'?'un accord par voie':'deux relatives'}</small>`; }
   else if(S.tab==='caged'){ st.innerHTML=`${nm(S.t,fl)} ${CHORDQ[S.cgQ].fr}<small>CAGED, ${S.cgShape==='all'?'les 5 formes':'forme '+S.cgShape}</small>`; }
   else if(S.tab==='triades'&&sixScale()){ st.innerHTML=`Gamme ${S.sixKey==='maj'?'majeure':'mineure'} de ${nm(S.t,fl)}<small>sixtes, cordes ${SIX_PAIRS[S.strSet]}</small>`; }
   else if(S.tab==='triades'&&fromScale()){ st.innerHTML=`Gamme ${S.sixKey==='maj'?'majeure':'mineure'} de ${nm(S.t,fl)}<small>${S.triView==='both'?'triades et sixtes':'triades'}, cordes ${({5:'1 2 3',4:'2 3 4',3:'3 4 5',2:'4 5 6'})[S.strSet]}, ${INV_NAMES[+triInv()].toLowerCase()}</small>`; }
@@ -854,13 +873,14 @@ function renderRef(){
 }
 function render(){
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));
-  if(S.tab==='apprendre') buildLearn(); else if(S.tab==='gammes') buildGammes(); else if(S.tab==='barres') buildBarres(); else if(S.tab==='triades') buildTriades(); else if(S.tab==='caged') buildCaged(); else buildGrille();
+  if(S.tab==='apprendre') buildLearn(); else if(S.tab==='gammes') buildGammes(); else if(S.tab==='barres') buildBarres(); else if(S.tab==='triades') buildTriades(); else if(S.tab==='caged') buildCaged(); else if(S.tab==='paires') buildPaires(); else buildGrille();
   renderKeys(); renderCtx(); renderDisp(); renderStatus(); renderLegend(); renderRef();
   document.getElementById('keys').parentElement.style.display=(S.tab==='apprendre'&&['ana','ent','enc'].includes(S.ch))?'none':'';
   const ex=document.getElementById('explain'), sd=document.getElementById('side');
   if(S.tab==='gammes'){ ex.innerHTML=explainGammes(); sd.innerHTML=sideGammes(); wireRuler(); }
   else if(S.tab==='barres'){ ex.innerHTML=explainBarres(); sd.innerHTML=sideBarres(); }
   else if(S.tab==='triades'){ ex.innerHTML=S.triView==='six'?explainSixtes():fromScale()?explainScaleTriades():S.triView==='both'?explainTriades()+bothNote():explainTriades(); sd.innerHTML=S.triView==='tri'?sideTriades():sideSixtes(); }
+  else if(S.tab==='paires'){ ex.innerHTML=explainPaires(); sd.innerHTML=sidePaires(); wirePaires(); }
   else if(S.tab==='caged'){ ex.innerHTML=explainCaged(); sd.innerHTML=sideCaged(); }
   else if(S.tab==='apprendre'){ ex.innerHTML=explainLearn(); sd.innerHTML=sideLearn(); wireLearn(); }
   else { ex.innerHTML=explainGrille(); sd.innerHTML=sideGrille(); wireGrille(); }
@@ -873,43 +893,70 @@ function wireGrille(){
 }
 function updateBeats(){ const b=document.querySelectorAll('#beats i'); b.forEach((x,i)=>x.classList.toggle('on',S.playing&&mod(S.beat,4)===i)); }
 
-/* ---------- Son (corde pincée Karplus-Strong) ---------- */
-let AC=null; const cache={};
-function ac(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; AC=new C(); } if(AC.state==='suspended') AC.resume(); return AC; }
-function ks(midi){
-  const ctx=ac(); if(!ctx) return null; if(cache[midi]) return cache[midi];
-  const sr=ctx.sampleRate, freq=440*Math.pow(2,(midi-69)/12), N=Math.max(2,Math.round(sr/freq));
-  const len=Math.floor(sr*1.8), buf=ctx.createBuffer(1,len,sr), d=buf.getChannelData(0);
-  for(let i=0;i<N;i++) d[i]=(Math.random()*2-1)*.6;
-  for(let i=N;i<len;i++) d[i]=0.997*0.5*(d[i-N]+d[i-N+1]);
-  for(let i=0;i<400;i++) d[len-1-i]*=i/400;
-  return cache[midi]={buf, rate:freq*(N+0.5)/sr};
+/* ---------- Son (corde pincée, modèle à guide d'onde) ---------- */
+// Une guitare perd ses aigus en moins d'une seconde alors que la fondamentale tient. Sans cette différence, on entend un clavecin.
+let AC=null, OUT=null; const cache={};
+function ac(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; AC=new C(); OUT=guitarOut(AC); } if(AC.state==='suspended') AC.resume(); return AC; }
+// Sortie commune : un peu de pièce autour du son, et un compresseur pour que les accords ne saturent pas
+function guitarOut(ctx){
+  const bus=ctx.createGain(), comp=ctx.createDynamicsCompressor(), rev=ctx.createConvolver(), wet=ctx.createGain();
+  comp.threshold.value=-14; comp.ratio.value=3; comp.attack.value=.006; comp.release.value=.2;
+  const n=Math.floor(ctx.sampleRate*.9), ir=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=ir.getChannelData(c); let y=0; for(let i=0;i<n;i++){ y+=.22*((Math.random()*2-1)-y); d[i]=y*Math.exp(-6.5*i/n); } }
+  rev.buffer=ir; wet.gain.value=.16; bus.connect(comp); bus.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(ctx.destination); return bus;
 }
-function pluck(midi,when,gain){ try{ const ctx=ac(); if(!ctx) return; const k=ks(midi); const src=ctx.createBufferSource(); src.buffer=k.buf; src.playbackRate.value=k.rate; const g=ctx.createGain(); g.gain.value=gain||.5; src.connect(g); g.connect(ctx.destination); src.start(ctx.currentTime+(when||0)); }catch(e){} }
+// Filtre en cloche (résonance de caisse), appliqué sur place
+function peak(d,sr,f,db,q){ const A=Math.pow(10,db/40), w=2*Math.PI*f/sr, al=Math.sin(w)/(2*q), c=-2*Math.cos(w), a0=1+al/A, b0=(1+al*A)/a0, b1=c/a0, b2=(1-al*A)/a0, a2=(1-al/A)/a0; let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<d.length;i++){ const x=d[i], y=b0*x+b1*x1+b2*x2-b1*y1-a2*y2; x2=x1; x1=x; y2=y1; y1=y; d[i]=y; } }
+function synthPluck(midi,sr){
+  const f=440*Math.pow(2,(midi-69)/12), w0=2*Math.PI*f/sr, hi=Math.min(1,Math.max(0,(midi-40)/48)); // 0 : Mi grave, 1 : haut du manche
+  // Filtre de boucle : réglé pour que la bande autour de fb s'éteigne en tb secondes, et la fondamentale en t0
+  const t0=5.5-3.3*hi, fb=Math.max(2200,f*3), tb=1.6-hi;
+  const loss=(a,fr)=>{ const w=2*Math.PI*fr/sr; return (1-a)/Math.sqrt(1-2*a*Math.cos(w)+a*a); };
+  const want=Math.pow(10,-3/(f*tb))/Math.pow(10,-3/(f*t0)); let lo=0, up=.95;
+  for(let i=0;i<40;i++){ const a=(lo+up)/2; if(loss(a,fb)/loss(a,f)>want) lo=a; else up=a; }
+  const a=(lo+up)/2, g=Math.min(.99999,Math.pow(10,-3/(f*t0))/loss(a,f));
+  const pd=Math.atan2(a*Math.sin(w0),1-a*Math.cos(w0))/w0, N=Math.max(2,Math.round(sr/f-pd));
+  // Attaque : corde tirée au doigt à un cinquième de sa longueur, donc riche en graves et pauvre en harmoniques hautes
+  const len=Math.floor(sr*(3.6-1.4*hi)), d=new Float32Array(len), fc=3600+300*hi+f*.4, H=Math.min(Math.floor(N/2)-1,Math.floor(7000/f));
+  for(let n=1;n<=H;n++){ const amp=Math.sin(n*Math.PI*.21)/Math.pow(n,.6)/(1+Math.pow(n*f/fc,2)), ph=(Math.random()-.5)*.9; for(let i=0;i<N;i++) d[i]+=amp*Math.sin(2*Math.PI*n*i/N+ph); }
+  let y=0; for(let i=N;i<len;i++){ y=(1-a)*d[i-N]+a*y; d[i]=g*y; }
+  // Frottement du doigt : un souffle bref et sourd
+  let z=0; for(let i=0,m=Math.floor(sr*.03);i<m;i++){ z+=.12*((Math.random()*2-1)-z); d[i]+=z*.35*Math.exp(-7*i/m); }
+  peak(d,sr,108,2,1.6); peak(d,sr,215,3,1.8); peak(d,sr,480,3.5,1.1); peak(d,sr,3200,-3,.9);
+  const at=Math.floor(sr*.003), rel=Math.floor(sr*.25); for(let i=0;i<at;i++) d[i]*=.5-.5*Math.cos(Math.PI*i/at); for(let i=0;i<rel;i++) d[len-1-i]*=i/rel;
+  // Même volume perçu d'une note à l'autre
+  let e=0; const m=Math.floor(sr*.35); for(let i=0;i<m;i++) e+=d[i]*d[i]; const k=.17/Math.sqrt(e/m); let mx=0; for(let i=0;i<len;i++){ d[i]*=k; mx=Math.max(mx,Math.abs(d[i])); } if(mx>.95) for(let i=0;i<len;i++) d[i]*=.95/mx;
+  return {data:d, rate:f*(N+pd)/sr};
+}
+function ks(midi){ const ctx=ac(); if(!ctx) return null; if(cache[midi]) return cache[midi];
+  const s=synthPluck(midi,ctx.sampleRate), buf=ctx.createBuffer(1,s.data.length,ctx.sampleRate); buf.getChannelData(0).set(s.data); return cache[midi]={buf, rate:s.rate}; }
+// hold : durée avant que le doigt relâche la corde ; sans elle, la note résonne jusqu'au bout
+function pluck(midi,when,gain,hold){ try{ const ctx=ac(); if(!ctx) return; const k=ks(midi), t=ctx.currentTime+(when||0); const src=ctx.createBufferSource(); src.buffer=k.buf; src.playbackRate.value=k.rate; const g=ctx.createGain(), v=(gain||.5)*(1.5+Math.random()*.2); g.gain.setValueAtTime(v,t); src.connect(g); g.connect(OUT); src.start(t); if(hold){ g.gain.setTargetAtTime(0,t+hold,.07); src.stop(t+hold+.6); } }catch(e){} }
 function tick(accent){ try{ const ctx=ac(); if(!ctx) return; const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=accent?1600:1100; g.gain.setValueAtTime(accent?.22:.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.05); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.06); }catch(e){} }
 function playPattern(){
-  if(S.tab==='caged'){ (S._cg||[]).forEach((sh,gi)=>sh.notes.slice().sort((a,b)=>a.s-b.s).forEach((n,i)=>pluck(n.m,gi*1.1+i*.035,.38))); return; }
-  if(S.tab==='triades'&&S._triSeq){ const p=S._tri||[]; p.concat(p.slice(0,-1).reverse()).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.42+i*.02,.42))); return; }
-  if(S.tab==='triades'){ (S._tri||[]).slice(0,9).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.7+i*.04,.42))); return; }
+  if(S.tab==='caged'){ (S._cg||[]).forEach((sh,gi)=>sh.notes.slice().sort((a,b)=>a.s-b.s).forEach((n,i)=>pluck(n.m,gi*1.1+i*.035,.38,1.05))); return; }
+  if(S.tab==='triades'&&S._triSeq){ const p=S._tri||[]; p.concat(p.slice(0,-1).reverse()).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.42+i*.02,.42,.42))); return; }
+  if(S.tab==='triades'){ (S._tri||[]).slice(0,9).forEach((sh,gi)=>sh.notes.forEach((n,i)=>pluck(n.m,gi*.7+i*.04,.42,.68))); return; }
   if(S.tab==='barres'){
     const groups=S.shape==='both'?['E','A']:[S.shape];
-    groups.forEach((sk,gi)=>{ shapeNotes(S.t,S.cq,sk,barreRoot(S.t,sk)).filter(n=>!n.muted).forEach((n,i)=>pluck(OPEN[n.s]+n.f,gi*1.6+i*.035,.4)); });
+    groups.forEach((sk,gi)=>{ shapeNotes(S.t,S.cq,sk,barreRoot(S.t,sk)).filter(n=>!n.muted).forEach((n,i)=>pluck(OPEN[n.s]+n.f,gi*1.6+i*.035,.4,1.6)); });
     return;
   }
   let ms;
   if(S.view==='all'){ const sc=SCALES[S.scale]; const b=40+mod(S.t-4,12); ms=sc.iv.map(i=>b+i).concat([b+12]); }
   else ms=[...new Set(lastPattern.map(n=>OPEN[n.s]+n.f))].sort((a,b)=>a-b).slice(0,24);
   const seq=ms.concat(ms.slice(0,-1).reverse());
-  seq.forEach((m,i)=>pluck(m,i*.19,.5));
+  seq.forEach((m,i)=>pluck(m,i*.19,.5,.26));
 }
 function strumCurrent(){
   const {ch,nb}=gridInfo; if(!ch) return;
-  if(nb){ shapeNotes(ch.root,ch.q,nb.sk,nb.r).filter(n=>!n.muted).forEach((n,i)=>pluck(OPEN[n.s]+n.f,i*.03,.32)); }
-  else { const b=48+mod(ch.root,12); CHORDQ[ch.q].iv.forEach((i,k)=>pluck(b+i,k*.03,.32)); }
+  if(nb){ shapeNotes(ch.root,ch.q,nb.sk,nb.r).filter(n=>!n.muted).forEach((n,i)=>pluck(OPEN[n.s]+n.f,i*.03,.32,240/S.bpm*.95)); }
+  else { const b=48+mod(ch.root,12); CHORDQ[ch.q].iv.forEach((i,k)=>pluck(b+i,k*.03,.32,240/S.bpm*.95)); }
 }
 let timer=null;
 function startPlay(){ ac(); S.playing=true; S.beat=-1; step(); }
-function stopPlay(){ S.playing=false; S.beat=-1; if(timer){clearTimeout(timer); timer=null;} }
+function stopPlay(){ stopLane(); S.playing=false; S.beat=-1; if(timer){clearTimeout(timer); timer=null;} }
 function step(){
   if(!S.playing) return;
   S.beat++;
@@ -1001,7 +1048,7 @@ function annotate(c,key){
 }
 
 /* ----- son ----- */
-function strum(midis,when,gain){ midis.slice().sort((a,b)=>a-b).forEach((m,i)=>pluck(m,(when||0)+i*.03,gain||.32)); }
+function strum(midis,when,gain,hold){ midis.slice().sort((a,b)=>a-b).forEach((m,i)=>pluck(m,(when||0)+i*.03,gain||.32,hold)); }
 function closeVoicing(root,ivs){ const b=48+mod(root-0,12); const base=b>55?b-12:b; return ivs.map(i=>base+i).concat([base+12]); }
 let noiseBuf=null;
 function noise(){ const ctx=ac(); if(!ctx) return null; if(noiseBuf) return noiseBuf; const b=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return noiseBuf=b; }
@@ -1099,7 +1146,9 @@ function buildLearn(){
 }
 function voiceLead(A){
   const s0=S.vlSet-2; const out=[]; let prev=null;
-  A.chords.forEach(c=>{ const tri=CTYPES[c.type].tri; const q=['M','m','dim','aug'].includes(tri)?tri:'M';
+  A.chords.forEach(c=>{ const tri=CTYPES[c.type].tri;
+    // sus : la 4 ou la 2 remplace la tierce ; power chord : tierce de la tonalité
+    const q=tri==='sus'?c.type:tri==='5'?(HARMO[A.key.mode].iv.includes(mod(c.root+4-A.key.t,12))?'M':'m'):tri;
     const cands=triadShapes(c.root,q,s0); if(!cands.length) return;
     let best=null; cands.forEach(sh=>{ const cost=prev?sh.notes.reduce((a,n,k)=>a+Math.abs(n.f-prev.notes[k].f),0):Math.abs(Math.min(...sh.notes.map(n=>n.f))-5); if(!best||cost<best.cost) best={...sh,cost}; });
     out.push({c,notes:best.notes,inv:best.inv,cost:best.cost}); prev=best; });
@@ -1108,7 +1157,7 @@ function voiceLead(A){
 
 /* ----- contrôles ----- */
 function renderLearnCtx(c){
-  c.appendChild(seg('Chapitre',CHAPTERS,S.ch,v=>{ stopLearn(); set({ch:v}); }));
+  c.appendChild(seg('Chapitre',[['#','Comprendre'],...CHAPTERS.slice(0,5),['#','Pratiquer'],...CHAPTERS.slice(5)],S.ch,v=>{ stopLearn(); set({ch:v}); }));
   const keyCtl=()=>c.appendChild(seg('Tonalité',[['maj','Majeure'],['min','Mineure']],S.hKey,v=>set({hKey:v,hDeg:0})));
   const posCtl=()=>c.appendChild(seg('Position',[0,1,2,3,4].map(i=>[i,String(i+1)]),S.box,v=>set({box:v})));
   if(S.ch==='int'){ c.appendChild(seg('Montrer',Object.entries(IFILT).map(([k,v])=>[k,v.n]),S.iFilt,v=>set({iFilt:v}))); c.appendChild(chk('Zone autour de la note seulement',S.iWin,v=>set({iWin:v}),'c-iwin')); }
@@ -1152,7 +1201,7 @@ function explainLearn(){
   if(S.ch==='ent'){ const A=analysis(); const fl2=flatsFor(A.key.t,A.key.mode==='min');
     return `<h2>S'entraîner en situation</h2>${progInput()}${A.chords.length?chordChips(A,S.aSel,fl2):''}<div class="row"><button type="button" class="btn primary" id="loopBtn">${S.loop?'■ Arrêter':'▶ Lancer la boucle'}</button><label class="chk" for="bpm2">Tempo <input type="number" id="bpm2" min="50" max="200" step="2" value="${S.bpm}"></label>${seg('Mesures par accord',[[1,'1'],[2,'2']],S.bars,()=>{}).outerHTML}<span class="beats" id="beats2"><i></i><i></i><i></i><i></i></span></div><p class="hint">Batterie, basse et accords en boucle. Le manche suit l'accord en cours dans ta position.</p>`; }
   if(S.ch==='enc'){ const A=analysis(); const fl2=flatsFor(A.key.t,A.key.mode==='min'); const vl=learnInfo.vl||[];
-    return `<h2>Enchaîner les triades</h2>${progInput()}<p><b>L'idée.</b> Plutôt que de sauter d'un barré à l'autre, un bon guitariste rythmique choisit pour chaque accord la triade la plus proche de la précédente. Les doigts bougent d'une ou deux cases, les notes communes restent en place, et l'ensemble sonne lié.</p><p><b>Ce que tu vois.</b> Les triades de ta grille sur les cordes choisies, calculées pour bouger le moins possible. Pastilles : l'accord en cours. Anneaux : l'accord précédent. Traits : le chemin de chaque doigt.</p><div class="row"><button type="button" class="btn" id="vlPrev" aria-label="Accord précédent">◀</button><b>${vl.length?chordName(vl[Math.min(S.vlIdx,vl.length-1)].c,fl2):''}</b><button type="button" class="btn" id="vlNext" aria-label="Accord suivant">▶</button><button type="button" class="btn" id="vlPlay">▶ Écouter l'enchaînement</button></div><p><b>À toi de jouer.</b> Joue l'enchaînement en boucle, puis refais-le sur un autre groupe de cordes. Tu as trois façons d'accompagner la même grille.</p>`; }
+    return `<h2>Enchaîner les triades</h2>${progInput()}<p><b>L'idée.</b> Plutôt que de sauter d'un barré à l'autre, un bon guitariste rythmique choisit pour chaque accord la triade la plus proche de la précédente. Les doigts bougent d'une ou deux cases, les notes communes restent en place, et l'ensemble sonne lié.</p><p><b>Ce que tu vois.</b> Les triades de ta grille sur les cordes choisies, calculées pour bouger le moins possible. Pastilles : l'accord en cours. Anneaux : l'accord précédent. Traits : le chemin de chaque doigt.${vl.some(v=>v.c.type==='5')?' Un power chord (5) n\'a pas de tierce : il est complété ici avec celle de la tonalité.':''}</p><div class="row"><button type="button" class="btn" id="vlPrev" aria-label="Accord précédent">◀</button><b>${vl.length?chordName(vl[Math.min(S.vlIdx,vl.length-1)].c,fl2):''}</b><button type="button" class="btn" id="vlNext" aria-label="Accord suivant">▶</button><button type="button" class="btn" id="vlPlay">▶ Écouter l'enchaînement</button></div><p><b>À toi de jouer.</b> Joue l'enchaînement en boucle, puis refais-le sur un autre groupe de cordes. Tu as trois façons d'accompagner la même grille.</p>`; }
   return '';
 }
 function sideLearn(){
@@ -1179,9 +1228,9 @@ function wireLearn(){
   document.querySelectorAll('.goto').forEach(b=>b.addEventListener('click',()=>{ const p=JSON.parse(b.dataset.goto); stopLearn(); Object.assign(S,p); if(p.tab){ try{ history.replaceState(null,'','#'+p.tab); }catch(e){} } render(); window.scrollTo({top:0,behavior:'smooth'}); }));
   const pi=document.getElementById('progIn'); if(pi){ pi.addEventListener('change',()=>{ S.progText=pi.value; S.aSel=0; S.vlIdx=0; render(); }); pi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); pi.blur(); } }); }
   document.querySelectorAll('#anaChips .chord').forEach(b=>b.addEventListener('click',()=>{ S.aSel=+b.dataset.i; const A=analysis(); const c=A.chords[S.aSel]; strum(closeVoicing(c.root,CTYPES[c.type].iv)); render(); }));
-  const pp=document.getElementById('playProg'); if(pp) pp.addEventListener('click',()=>{ const A=analysis(); A.chords.forEach((c,i)=>strum(closeVoicing(c.root,CTYPES[c.type].iv),i*1.2,.3)); });
+  const pp=document.getElementById('playProg'); if(pp) pp.addEventListener('click',()=>{ const A=analysis(); A.chords.forEach((c,i)=>strum(closeVoicing(c.root,CTYPES[c.type].iv),i*1.2,.3,1.15)); });
   const ps=document.getElementById('playStack'); if(ps) ps.addEventListener('click',()=>{ const {root,ivs}=learnInfo; const b=48+mod(root,12); ivs.forEach((iv,i)=>pluck(b+iv,i*.32,.45)); ivs.forEach((iv)=>pluck(b+iv,ivs.length*.32+.2,.3)); });
-  document.querySelectorAll('.cad').forEach(b=>b.addEventListener('click',()=>{ const key=learnKey(); const h=HARMO[key.mode]; const CADS=key.mode==='maj'?[[0,3,4,0],[1,4,0],[3,0],[4,5],[0,4]]:[[0,3,4,0],[0,6,5,4],[0,5,6,0]]; CADS[+b.dataset.i].forEach((d,i)=>{ const q=(key.mode==='min'&&d===4)?'M':h.q[d]; const iv=CTYPES[q].iv.concat(d===4?[10]:[]); strum(closeVoicing(key.t+h.iv[d],iv),i*1.1,.3); }); }));
+  document.querySelectorAll('.cad').forEach(b=>b.addEventListener('click',()=>{ const key=learnKey(); const h=HARMO[key.mode]; const CADS=key.mode==='maj'?[[0,3,4,0],[1,4,0],[3,0],[4,5],[0,4]]:[[0,3,4,0],[0,6,5,4],[0,5,6,0]]; CADS[+b.dataset.i].forEach((d,i)=>{ const q=(key.mode==='min'&&d===4)?'M':h.q[d]; const iv=CTYPES[q].iv.concat(d===4?[10]:[]); strum(closeVoicing(key.t+h.iv[d],iv),i*1.1,.3,1.05); }); }));
   const db=document.getElementById('droneBtn'); if(db) db.addEventListener('click',()=>{ if(drone) stopDrone(); else startDrone(learnKey().t); render(); });
   document.querySelectorAll('.pad').forEach(b=>b.addEventListener('click',()=>{ const iv=+b.dataset.iv; const key=learnKey(); pluck(60+mod(key.t,12)-(mod(key.t,12)>6?12:0)+iv,0,.55);
     if(S.quiz&&!S.quiz.done){ S.quiz.done=true; S.quiz.ok=iv===S.quiz.iv; S.quizScore=[S.quizScore[0]+(S.quiz.ok?1:0),S.quizScore[1]+1]; S.earPick=S.quiz.iv; } else S.earPick=iv; render(); }));
@@ -1192,10 +1241,10 @@ function wireLearn(){
   const df=document.getElementById('defiBtn'); if(df) df.addEventListener('click',()=>set({defi:S.defi+1}));
   const vp=document.getElementById('vlPrev'), vn=document.getElementById('vlNext'), vpl=document.getElementById('vlPlay');
   const vl=learnInfo.vl||[];
-  const playV=(v,w)=>strum(v.notes.map(n=>n.m),w,.36);
+  const playV=(v,w,h)=>strum(v.notes.map(n=>n.m),w,.36,h);
   if(vp) vp.addEventListener('click',()=>{ S.vlIdx=mod(S.vlIdx-1,vl.length||1); render(); if(vl.length) playV(vl[S.vlIdx],0); });
   if(vn) vn.addEventListener('click',()=>{ S.vlIdx=mod(S.vlIdx+1,vl.length||1); render(); if(vl.length) playV(vl[S.vlIdx],0); });
-  if(vpl) vpl.addEventListener('click',()=>vl.forEach((v,i)=>playV(v,i*1.1)));
+  if(vpl) vpl.addEventListener('click',()=>vl.forEach((v,i)=>playV(v,i*1.1,1.05)));
   updateBeats2();
 }
 function updateBeats2(){ document.querySelectorAll('#beats2 i').forEach((x,i)=>x.classList.toggle('on',S.loop&&mod(Math.floor(S.loopBeat/2),4)===i)); }
@@ -1203,16 +1252,214 @@ function startLoop(){ ac(); S.loop=true; S.loopBeat=-1; loopStep(); }
 function loopStep(){
   if(!S.loop) return; const A=analysis(); if(!A.chords.length){ stopLearn(); return; }
   S.loopBeat++; const e=S.loopBeat, beat=Math.floor(e/2), per=4*S.bars;
-  if(e%2===0){ const ci=Math.floor(beat/per)%A.chords.length; if(beat%per===0){ S.aSel=ci; render(); const c=A.chords[ci]; strum(closeVoicing(c.root,CTYPES[c.type].iv),0,.22); }
-    const c=A.chords[S.aSel]; if(beat%2===0) pluck(40+mod(c.root-4,12),0,.6);
+  if(e%2===0){ const ci=Math.floor(beat/per)%A.chords.length; if(beat%per===0){ S.aSel=ci; render(); const c=A.chords[ci]; strum(closeVoicing(c.root,CTYPES[c.type].iv),0,.22,60/S.bpm*per*.95); }
+    const c=A.chords[S.aSel]; if(beat%2===0) pluck(40+mod(c.root-4,12),0,.6,60/S.bpm*1.8);
     drum(beat%2===0?'k':'s'); }
   drum('h'); updateBeats2();
   ltimer=setTimeout(loopStep,30000/S.bpm);
 }
 
+/* ---------- Paires de cordes (trois voies) ---------- */
+// Chaque paire (6-5, 4-3, 2-1) est accordée en quarte : un dessin tenu sur deux cordes se rejoue tel quel sur la paire suivante, une octave plus haut.
+const LANE_NAMES=['6 et 5','4 et 3','2 et 1'];
+const LANE_COL=['#62b5f5','#b79bff','#bcd655']; // traits, étiquettes, tablature
+const LANE_BG=['#17456e','#4a2f86','#47601b']; // teinte de la touche, foncée pour que les pastilles ressortent
+const LANE_SHIFT=[0,1,2].map(l=>12*l-(OPEN[2*l]-OPEN[0])); // cases à ajouter par rapport à la voie 1 : 0, 2, 5
+const LANE_T={
+  m:{n:'Mineur', suf:'m', fr:'mineur', iv:[0,3,7], lab:['1','♭3','5'], minor:true, div:3},
+  M:{n:'Majeur', suf:'', fr:'majeur', iv:[0,4,7], lab:['1','3','5'], div:3},
+  m7:{n:'m7', suf:'m7', fr:'mineur 7', iv:[0,3,7,10], lab:['1','♭3','5','♭7'], minor:true, div:4},
+  maj7:{n:'maj7', suf:'maj7', fr:'majeur 7', iv:[0,4,7,11], lab:['1','3','5','7'], div:4},
+  '7':{n:'7', suf:'7', fr:'septième (7)', iv:[0,4,7,10], lab:['1','3','5','♭7'], div:4},
+  m7b5:{n:'m7♭5', suf:'m7♭5', fr:'m7♭5', iv:[0,3,6,10], lab:['1','♭3','♭5','♭7'], minor:true, div:4},
+  pmin:{n:'Penta mineure', suf:' penta mineure', fr:'penta mineure', iv:SCALES.pmin.iv, lab:SCALES.pmin.lab, minor:true, div:2, scale:true},
+  pmaj:{n:'Penta majeure', suf:' penta majeure', fr:'penta majeure', iv:SCALES.pmaj.iv, lab:SCALES.pmaj.lab, div:2, scale:true}
+};
+// Enchaînements : [demi-tons depuis la tonique, type]
+const LANE_CHAIN={min:[[0,'m'],[3,'M'],[7,'m']], maj:[[0,'M'],[4,'m'],[9,'m']]};
+const LANE_REL={min:[[0,'m'],[3,'M']], maj:[[0,'M'],[9,'m']]};
+Object.assign(S,{lnMode:'arp', lnType:'m', lnKey:'min', lnK:0, lnFaint:true, lnBack:false, lnLoop:false, lnClick:true, lnPlay:false, lnOnly:null});
+
+function laneMinor(){ return S.lnMode==='arp'?!!LANE_T[S.lnType].minor:S.lnKey==='min'; }
+// Dessin sur la voie 1 en partant du degré k : la répartition sur les deux cordes qui demande le moins d'écart
+function laneShape(root,type,k){
+  const T=LANE_T[type], n=T.iv.length, m0=OPEN[0]+mod(root+T.iv[k]-OPEN[0],12);
+  const ms=T.iv.map((_,j)=>({m:m0+mod(T.iv[(k+j)%n]-T.iv[k],12), deg:T.lab[(k+j)%n]}));
+  let best=null;
+  for(let c=1;c<n;c++){ if(c>3||n-c>3) continue;
+    const notes=ms.map((x,i)=>{ const s=i<c?0:1; return {s,f:x.m-OPEN[s],m:x.m,deg:x.deg}; });
+    const fs=notes.map(x=>x.f), span=Math.max(...fs)-Math.min(...fs);
+    if(!best||span<=best.span) best={span,notes}; }
+  return best.notes.some(x=>x.f<0)?laneUp(best.notes,12):best.notes;
+}
+function laneUp(notes,d){ return notes.map(x=>({...x,f:x.f+d,m:x.m+d})); }
+function laneAt(notes,l){ return notes.map(x=>({...x,s:x.s+2*l,f:x.f+LANE_SHIFT[l],m:x.m+12*l})); }
+const laneMean=notes=>notes.reduce((a,x)=>a+x.f,0)/notes.length;
+const laneFits=notes=>notes.every(x=>x.f>=0&&x.f<=FRETS);
+// Groupes de notes dans l'ordre où on les joue : {l: voie, root, type, notes}
+function laneGroups(){
+  const t=S.t;
+  if(S.lnMode==='arp'){ const sh=laneShape(t,S.lnType,S.lnK); return [0,1,2].map(l=>({l,root:t,type:S.lnType,notes:laneAt(sh,l)})); }
+  if(S.lnMode==='rel'){
+    // les deux arpèges relatifs au même endroit ; degrés comptés depuis la tonique choisie
+    const [A,B]=LANE_REL[S.lnKey], rb=mod(t+B[0],12); let best=null;
+    [0,12].forEach(da=>[-12,0,12].forEach(db=>{ const a=laneUp(laneShape(t,A[1],0),da), b=laneUp(laneShape(rb,B[1],0),db);
+      if(![0,1,2].every(l=>laneFits(laneAt(a,l))&&laneFits(laneAt(b,l)))) return; const d=Math.abs(laneMean(a)-laneMean(b))+da*.01; if(!best||d<best.d) best={d,a,b}; }));
+    const lab=S.lnKey==='min'?{0:'1',3:'♭3',7:'5',10:'♭7'}:{0:'1',4:'3',7:'5',9:'6'};
+    const rl=ns=>ns.map(x=>({...x,deg:lab[mod(x.m-t,12)]}));
+    return [0,1,2].flatMap(l=>[{l,root:t,type:A[1],notes:rl(laneAt(best.a,l))},{l,root:rb,type:B[1],notes:rl(laneAt(best.b,l))}]);
+  }
+  // un accord par voie : le premier part de sa tonique, les suivants prennent le dessin le plus proche de la main
+  const out=[]; let prev=null;
+  LANE_CHAIN[S.lnKey].forEach(([i,type],l)=>{ const root=mod(t+i,12); let best=null;
+    for(let k=0;k<(l?3:1);k++) for(const d of [-12,0,12]){ if(!l&&d) continue; const ns=laneAt(laneUp(laneShape(root,type,k),d),l); if(!laneFits(ns)) continue;
+      const dist=prev===null?0:Math.abs(laneMean(ns)-prev); if(!best||dist<best.dist-1e-9) best={dist,ns}; }
+    prev=laneMean(best.ns); out.push({l,root,type,notes:best.ns}); });
+  return out;
+}
+function laneChord(g,fl){ return nm(g.root,fl)+LANE_T[g.type].suf; }
+function laneDiv(){ return S.lnMode==='arp'?LANE_T[S.lnType].div:3; }
+function laneNoteName(n,g,fl){ return S.lnMode==='rel'?spell(S.t,n.deg,fl):spell(g.root,n.deg,fl); }
+
+let laneInfo={groups:[]};
+function buildPaires(){
+  const fl=curFlats(), groups=laneGroups(), dots=[], links=[], tags=[]; laneInfo={groups}; lastPattern=[];
+  if(S.lnFaint){ const seen=new Map(); // le reste des notes, avec la même couleur de rôle quand il n'y a qu'une tonique
+    groups.forEach(g=>g.notes.forEach(n=>{ const pc=mod(n.m,12); if(!seen.has(pc)) seen.set(pc,S.lnMode==='chain'?'rx':role(n.deg)); }));
+    allPositions(new Set(seen.keys())).forEach(p=>dots.push({...p,kind:'faint',role:seen.get(mod(OPEN[p.s]+p.f,12))})); }
+  groups.forEach((g,i)=>{ const second=S.lnMode==='rel'&&i%2===1;
+    const tri=g.notes.length===3, col=second?'#ffd35c':S.lnMode==='rel'?'#f3ead6':LANE_COL[g.l]; // triade : dessin fermé en triangle
+    links.push(Object.assign(tri?g.notes.concat(g.notes[0]):g.notes.slice(),{color:col,opacity:second?.9:.85,width:second?3:5,fill:tri?col:null}));
+    g.notes.forEach(n=>{ const L=labelFor(mod(n.m,12),n.deg); const txt=S.labels==='note'?laneNoteName(n,g,fl):L.text; dots.push({s:n.s,f:n.f,kind:'strong',role:role(n.deg),text:txt,mono:L.mono}); }); });
+  [0,1,2].forEach(l=>{ const gs=groups.filter(g=>g.l===l), fs=gs.flatMap(g=>g.notes.map(n=>n.f));
+    const what=S.lnMode==='chain'?laneChord(gs[0],fl):(l?`+${LANE_SHIFT[l]-LANE_SHIFT[l-1]} cases`:'départ');
+    tags.push({x:(dotX(Math.min(...fs))+dotX(Math.max(...fs)))/2,text:`Voie ${l+1} · ${what}`,row:l%2,color:LANE_COL[l]}); });
+  // en enchaînement les trois dessins se superposent presque : une ligne ne suffirait pas à séparer les noms
+  if(S.lnMode==='chain') { const mid=tags.reduce((a,t)=>a+t.x,0)/3; tags.forEach((t,l)=>{ t.x=Math.max(170,mid)+(l-1)*105; t.row=0; }); }
+  drawBoard(mergeDots(dots),[],[],false,links,tags,[],false,LANE_BG);
+  el('circle',{id:'laneCursor',r:17.5,cx:0,cy:0,fill:'none',stroke:'#ffd35c','stroke-width':3.4,visibility:'hidden','pointer-events':'none'},svg);
+}
+
+/* ----- tablature ----- */
+function laneSeq(){ const a=[]; laneInfo.groups.forEach((g,gi)=>{ if(S.lnOnly!==null&&g.l!==S.lnOnly) return; g.notes.forEach(n=>a.push({...n,g,gi})); }); return a; }
+function laneAll(){ return laneInfo.groups.flatMap((g,gi)=>g.notes.map(n=>({...n,g,gi}))); }
+function laneTab(fl){
+  const all=laneAll(), DX=34, X0=34, SY=15, Y0=26, W=X0+all.length*DX+12, y=s=>Y0+(5-s)*SY, yb=Y0+5*SY, div=laneDiv();
+  let g=`<svg class="ltab" viewBox="0 0 ${W} ${yb+70}" style="max-width:${Math.round(W*1.25)}px" role="img" aria-label="Tablature : ${all.map(n=>`corde ${6-n.s} case ${n.f}`).join(', ')}">`;
+  let i=0; laneInfo.groups.forEach(gr=>{ const x=X0+i*DX, w=gr.notes.length*DX; g+=`<rect x="${x}" y="${Y0-12}" width="${w}" height="${5*SY+24}" fill="${LANE_COL[gr.l]}" class="lt-band"/><text x="${x+w/2}" y="10" class="lt-g">${S.lnMode==='arp'?'Voie '+(gr.l+1):laneChord(gr,fl)}</text>`; i+=gr.notes.length; });
+  for(let s=0;s<6;s++) g+=`<line x1="${X0-8}" x2="${W-4}" y1="${y(s)}" y2="${y(s)}" class="lt-s"/><text x="10" y="${y(s)+3.5}" class="lt-c">${6-s}</text>`;
+  all.forEach((n,j)=>{ const x=X0+(j+.5)*DX; g+=`<g class="lt-n" data-gi="${n.gi}"><rect x="${x-11}" y="${y(n.s)-8.5}" width="22" height="17" rx="8.5"/><text x="${x}" y="${y(n.s)+4.5}">${n.f}</text></g><text x="${x}" y="${yb+52}" class="lt-name">${laneNoteName(n,n.g,fl)}</text><text x="${x}" y="${yb+65}" class="lt-deg">${n.deg}</text>`; });
+  // un crochet par temps
+  for(let j=0;j<all.length;j+=div){ const n=Math.min(div,all.length-j), a=X0+(j+.5)*DX, z=X0+(j+n-.5)*DX, yt=yb+14, y2=yb+28; let d=''; for(let k=0;k<n;k++) d+=`M${a+k*DX} ${yt}V${y2}`;
+    g+=`<path d="${d}" class="lt-r"/>`+(n>1?`<path d="M${a-.7} ${y2}H${z+.7}" class="lt-beam"/>`:'')+(div===4&&n>1?`<path d="M${a-.7} ${y2-5}H${z+.7}" class="lt-beam"/>`:'')+(div===3?`<text x="${(a+z)/2}" y="${yb+40}" class="lt-deg">3</text>`:''); }
+  return g+'</svg>';
+}
+
+/* ----- lecture ----- */
+let laneTimer=null, laneNext=0, laneSlot=0, laneStepIdx=-1;
+function stopLane(){ if(laneTimer){ clearTimeout(laneTimer); laneTimer=null; } S.lnPlay=false; S.lnOnly=null; laneStepIdx=-1; laneShow(null); laneButtons(); }
+function startLane(only){ stopLane(); ac(); laneAll().forEach(n=>ks(n.m)); /* notes calculées d'avance, pour un tempo régulier */ S.lnOnly=only===undefined?null:only; S.lnPlay=true; laneSlot=S.lnClick?-4*laneDiv():0; laneNext=performance.now(); laneButtons(); laneTick(); }
+function laneTick(){
+  if(!S.lnPlay) return;
+  const up=laneSeq(), seq=S.lnBack?up.concat(up.slice().reverse()):up, div=laneDiv();
+  if(laneSlot>=seq.length&&!S.lnLoop){ stopLane(); return; }
+  const beats=Math.ceil(seq.length/div), total=(beats<=2?2:Math.ceil(beats/4)*4)*div; // on complète la mesure par du silence
+  const i=mod(laneSlot,total);
+  if(S.lnClick&&laneSlot%div===0) tick(laneSlot<0?mod(laneSlot,4*div)===0:(i/div)%4===0);
+  if(laneSlot>=0){ const n=seq[i]; if(n) pluck(n.m,0,.5,Math.max(.22,60/S.bpm/div*1.6)); laneShow(n||null); }
+  laneSlot++; laneNext+=60000/S.bpm/div;
+  laneTimer=setTimeout(laneTick,Math.max(0,laneNext-performance.now()));
+}
+function laneShow(n){
+  const c=document.getElementById('laneCursor'); if(c){ if(n){ c.setAttribute('cx',dotX(n.f)); c.setAttribute('cy',strY(n.s)); } c.setAttribute('visibility',n?'visible':'hidden'); }
+  const j=n?laneAll().findIndex(x=>x.gi===n.gi&&x.s===n.s&&x.f===n.f):-1;
+  document.querySelectorAll('.ltab .lt-n').forEach((g,k)=>{ g.classList.toggle('on',k===j); g.classList.toggle('grp',!!n&&+g.dataset.gi===n.gi); });
+  const now=document.getElementById('laneNow'); if(now&&n){ const fl=curFlats(); now.innerHTML=`<b>${laneNoteName(n,n.g,fl)}</b> ${n.deg==='1'?'tonique':ivName(n.deg)}, ${laneChord(n.g,fl)} · voie ${n.g.l+1} · corde ${6-n.s}, case ${n.f}`; }
+}
+function laneButtons(){
+  const p=document.getElementById('lanePlay'); if(p) p.textContent=S.lnPlay?'■ Arrêter':'▶ Jouer';
+  document.querySelectorAll('.lane-one').forEach(b=>b.setAttribute('aria-pressed',String(S.lnPlay&&S.lnOnly===+b.dataset.l)));
+}
+// Avancer note par note
+function laneMove(d){ const at=laneStepIdx; stopLane(); const all=laneAll(); laneStepIdx=at<0?(d>0?0:all.length-1):mod(at+d,all.length); const n=all[laneStepIdx]; pluck(n.m,0,.55); laneShow(n); }
+
+/* ----- textes ----- */
+const LANE_FING=['index','majeur','annulaire','auriculaire'];
+function laneFingers(notes){ const lo=Math.min(...notes.map(n=>n.f)), hi=Math.max(...notes.map(n=>n.f)); return hi-lo>3?null:notes.map(n=>LANE_FING[n.f-lo]); }
+function lanePlayer(fl){
+  const box=(id,txt,on)=>`<label class="chk"><input type="checkbox" id="${id}"${on?' checked':''}>${txt}</label>`;
+  return `<div class="lane-player" aria-live="off"><div class="row"><button type="button" class="btn primary" id="lanePlay">${S.lnPlay?'■ Arrêter':'▶ Jouer'}</button><span class="ctl"><button type="button" class="btn" id="lanePrev" aria-label="Note précédente">◀</button><button type="button" class="btn" id="laneNextBtn" aria-label="Note suivante">▶</button></span><label class="chk" for="laneBpm">Tempo <input type="range" id="laneBpm" min="40" max="200" step="2" value="${S.bpm}"><output id="laneBpmV">${S.bpm}</output></label>${box('laneLoop','Boucle',S.lnLoop)}${box('laneClick','Clic et décompte',S.lnClick)}${box('laneBack','Aller-retour',S.lnBack)}</div>`
+    +`<div class="ltab-wrap">${laneTab(fl)}</div>`
+    +`<div class="row">${[0,1,2].map(l=>{ const gs=laneInfo.groups.filter(g=>g.l===l); return `<button type="button" class="btn lane-one" data-l="${l}" aria-pressed="false" style="border-left:5px solid ${LANE_COL[l]}">▶ Voie ${l+1} · ${gs.map(g=>laneChord(g,fl)).join(' + ')}</button>`; }).join('')}</div>`
+    +`<p class="hint" id="laneNow">${({2:'Croches, deux notes par temps.',3:'Triolets, trois notes par temps.',4:'Doubles croches, quatre notes par temps.'})[laneDiv()]} Au clavier : espace pour jouer ou arrêter, ← et → pour avancer note par note.</p></div>`;
+}
+function explainPaires(){
+  const fl=curFlats(), tn=nm(S.t,fl), G=laneInfo.groups; let h='';
+  const where=ns=>[0,1].map(k=>{ const a=ns.filter(n=>n.s%2===k); return a.length?`case${a.length>1?'s':''} ${a.map(n=>n.f).join(', ').replace(/, ([^,]*)$/,' et $1')} sur la corde ${6-a[0].s}`:''; }).filter(Boolean).join(', puis ');
+  if(S.lnMode==='arp'){
+    const T=LANE_T[S.lnType], n=T.iv.length, k=S.lnK, g=G[0], rs=6-g.notes.find(x=>x.deg==='1').s, fg=laneFingers(g.notes);
+    h+=`<h2>${T.scale?tn+' '+T.fr:`Arpège de ${tn} ${T.fr}`}</h2>`+lanePlayer(fl);
+    h+=`<p><b>Un dessin, trois fois.</b> Sur la voie 1 (cordes 6 et 5), joue ${g.notes.map(x=>laneNoteName(x,g,fl)).join(', ')} : ${where(g.notes)}. Monte de 2 cases, rejoue le même dessin sur les cordes 4 et 3. Monte encore de 3 cases, et c'est le même sur les cordes 2 et 1.</p>`;
+    h+=`<p><b>Pourquoi ça marche.</b> Dans chaque paire, les deux cordes sont accordées à la quarte, donc le dessin ne change jamais. D'une paire à la suivante, tu joues les mêmes notes une octave plus haut. Le dernier saut fait 3 cases au lieu de 2 parce que la corde de Si est accordée un demi-ton plus bas que la règle.</p>`;
+    h+=`<p><b>Où est la tonique.</b> Ici sur la corde ${rs} de la voie 1 (en rouge)${k?`, et tu pars du ${T.lab[k]}`:''}. Change le départ pour jouer les mêmes notes dans une autre zone du manche : ${n} départs, ${n} dessins, et tout le manche est couvert.</p>`;
+    h+=fg?`<p><b>Doigté.</b> ${fg.map((f,i)=>`${laneNoteName(g.notes[i],g,fl)} ${f}`).join(', ')}. Le même dans les trois voies.</p>`:`<p><b>Doigté.</b> Ce dessin dépasse quatre cases : glisse la main au changement de corde, ou essaie un autre départ.</p>`;
+    if(T.scale) h+=`<p>Avec cinq notes par octave, chaque voie en porte trois sur une corde et deux sur l'autre : tu retrouves une diagonale de l'onglet Gammes, vue par paires.</p>`;
+  } else if(S.lnMode==='rel'){
+    const [a,b]=G, A=laneChord(a,fl), B=laneChord(b,fl);
+    h+=`<h2>${A} et ${B}, deux relatives</h2>`+lanePlayer(fl);
+    h+=`<p><b>Deux arpèges au même endroit.</b> ${A} (trait clair) et ${B} (trait jaune) ont deux notes sur trois en commun. Sur chaque voie, tu joues le premier puis le second${Math.abs(laneMean(a.notes)-laneMean(b.notes))<4?' sans déplacer la main':''}.</p>`;
+    h+=`<p><b>Ce que ça donne.</b> Les degrés sont comptés depuis ${tn}. ${S.lnKey==='min'?`Sur un accord de ${A}, l'arpège de ${B} joue ♭3, 5 et ♭7 : tu entends ${tn}m7 sans apprendre un nouveau dessin.`:`Sur un accord de ${A}, l'arpège de ${B} joue 6, 1 et 3 : tu entends ${tn}6, la couleur country et soul.`}</p>`;
+  } else {
+    const names=G.map(g=>laneChord(g,fl));
+    h+=`<h2>${names.join(', ')}</h2>`+lanePlayer(fl);
+    h+=`<p><b>Un accord par voie.</b> ${G.map(g=>`<b>${laneChord(g,fl)}</b> sur les cordes ${LANE_NAMES[g.l]}`).join(', ')}. Pour chaque accord, le site choisit le dessin le plus proche du précédent. Sur les notes, les degrés sont comptés depuis la tonique de l'accord joué.</p>`;
+    h+=S.lnKey==='min'?`<p><b>À jouer sur ${names[0]}.</b> ${names[1]} apporte la ♭7, ${names[2]} ajoute la 9 : en trois arpèges simples tu montes jusqu'à ${tn}m9.</p>`
+      :`<p><b>À jouer sur ${names[0]}.</b> ${names[1]} apporte la 7 majeure, ${names[2]} la 6 : trois arpèges simples, et l'accord de ${tn} s'enrichit.</p>`;
+  }
+  return h;
+}
+function sidePaires(){
+  const fl=curFlats();
+  let h=`<h3>Les trois voies</h3><table class="ref"><tr><th>Voie</th><th>Cordes</th><th>Cases</th><th>${S.lnMode==='chain'?'Accord':'Décalage'}</th></tr>`
+    +[0,1,2].map(l=>{ const gs=laneInfo.groups.filter(g=>g.l===l), fs=gs.flatMap(g=>g.notes.map(n=>n.f)); return `<tr><td style="border-left:5px solid ${LANE_COL[l]}">${l+1}</td><td>${LANE_NAMES[l]}</td><td>${Math.min(...fs)} à ${Math.max(...fs)}</td><td>${S.lnMode==='chain'?laneChord(gs[0],fl):l?`+${LANE_SHIFT[l]-LANE_SHIFT[l-1]} cases`:'départ'}</td></tr>`; }).join('')+'</table>';
+  h+=`<h3>Comment travailler</h3>`;
+  if(S.lnMode==='arp') h+=`<p>1. Une seule voie en boucle, jusqu'à ne plus regarder.<br>2. Les trois voies à la suite, en disant « plus deux, plus trois » à chaque saut.<br>3. L'aller-retour, puis un autre départ.</p>`;
+  else if(S.lnMode==='rel') h+=`<p>Joue la paire sur une seule voie, puis enchaîne les trois. Ensuite improvise en mélangeant les deux arpèges : tu ne penses plus qu'à une zone, pas à deux accords.</p>`;
+  else h+=`<p>Apprends chaque arpège seul avec les boutons de voie, puis enchaîne lentement. Enregistre l'accord de départ en boucle et joue par-dessus pour entendre ce que chaque arpège ajoute.</p>`;
+  const alt=S.lnMode==='arp'&&(S.lnType==='m'||S.lnType==='M');
+  if(alt){ const mi=S.lnType==='m', rt=mod(S.t+(mi?3:9),12); h+=`<h3>Aller plus loin</h3><div class="row"><button type="button" class="btn lane-go" data-go='${JSON.stringify({lnMode:'rel',lnKey:mi?'min':'maj'})}'>Avec sa relative, ${nm(rt,flatsFor(rt,!mi))}${mi?'':'m'}</button><button type="button" class="btn lane-go" data-go='${JSON.stringify({lnMode:'chain',lnKey:mi?'min':'maj'})}'>Enchaîner trois accords</button></div>`; }
+  return h;
+}
+function renderPairesCtx(c){
+  const go=p=>{ stopLane(); set(p); };
+  c.appendChild(seg('Travailler',[['arp','Un arpège'],['rel','Deux relatives'],['chain','Trois accords']],S.lnMode,v=>go({lnMode:v})));
+  if(S.lnMode!=='arp'){ c.appendChild(seg('Accord de départ',[['min','Mineur'],['maj','Majeur']],S.lnKey,v=>go({lnKey:v}))); return; }
+  c.appendChild(seg('Arpège',[['#','3 notes'],['m','Mineur'],['M','Majeur'],['#','4 notes'],['m7','m7'],['maj7','maj7'],['7','7'],['m7b5','m7♭5'],['#','Penta'],['pmin','Mineure'],['pmaj','Majeure']],S.lnType,v=>go({lnType:v,lnK:0})));
+  const T=LANE_T[S.lnType];
+  c.appendChild(seg('Première note',T.lab.map((lab,k)=>[k,lab,T.scale?'':`tonique corde ${6-laneShape(S.t,S.lnType,k).find(x=>x.deg==='1').s}`]),S.lnK,v=>go({lnK:v})));
+}
+function wirePaires(){
+  const on=(id,ev,f)=>{ const e=document.getElementById(id); if(e) e.addEventListener(ev,()=>f(e)); };
+  on('lanePlay','click',()=>{ S.lnPlay?stopLane():startLane(); });
+  on('lanePrev','click',()=>laneMove(-1)); on('laneNextBtn','click',()=>laneMove(1));
+  on('laneBpm','input',e=>{ S.bpm=+e.value; document.getElementById('laneBpmV').textContent=S.bpm; });
+  on('laneLoop','change',e=>{ S.lnLoop=e.checked; }); on('laneClick','change',e=>{ S.lnClick=e.checked; });
+  on('laneBack','change',e=>{ stopLane(); S.lnBack=e.checked; });
+  document.querySelectorAll('.lane-one').forEach(b=>b.addEventListener('click',()=>{ const l=+b.dataset.l; S.lnPlay&&S.lnOnly===l?stopLane():startLane(l); }));
+  document.querySelectorAll('.lane-go').forEach(b=>b.addEventListener('click',()=>{ stopLane(); set(JSON.parse(b.dataset.go)); }));
+  laneButtons();
+}
+document.addEventListener('keydown',e=>{
+  if(S.tab!=='paires'||e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const el0=e.target, tag=el0&&el0.tagName;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(tag||'')) return;
+  if(e.key===' '){ if(/^(BUTTON|A)$/.test(tag||'')) return; e.preventDefault(); S.lnPlay?stopLane():startLane(); }
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); laneMove(e.key==='ArrowRight'?1:-1); }
+});
+
 /* ---------- Onglets et adresse ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ stopPlay(); stopLearn(); S.tab=b.dataset.tab; try{ history.replaceState(null,'','#'+S.tab); }catch(e){ location.hash=S.tab; } render(); }));
-function fromHash(){ const h=(location.hash||'').slice(1); if(h==='sixtes'){ S.tab='triades'; S.triView='six'; return; } if(['apprendre','gammes','barres','triades','caged','grille'].includes(h)) S.tab=h; }
+function fromHash(){ const h=(location.hash||'').slice(1); if(h==='sixtes'){ S.tab='triades'; S.triView='six'; return; } if(['apprendre','gammes','barres','triades','paires','caged','grille'].includes(h)) S.tab=h; }
 window.addEventListener('hashchange',()=>{ fromHash(); stopPlay(); stopLearn(); render(); });
 fromHash(); render();
 })();
